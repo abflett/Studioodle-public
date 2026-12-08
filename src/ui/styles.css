@@ -1110,6 +1110,7 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 }
 .picture-viewer-viewport { width: 100%; height: 100%; overflow: clip; box-shadow: 0 3px 18px var(--shadow); }
 .picture-viewer-paper { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; }
+.picture-viewer .picture-viewer-paper { filter: none; }
 .picture-viewer-paper:disabled { pointer-events: none; }
 .picture-viewer-stage[data-zoomed] .picture-viewer-paper { cursor: grab; }
 .picture-viewer-stage[data-zoomed] .picture-viewer-paper:active { cursor: grabbing; }
