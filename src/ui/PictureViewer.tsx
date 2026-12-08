@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, LoaderCircle, Printer, RotateCw, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Hand, LoaderCircle, Maximize, Printer, RotateCw, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { pictureSummary } from '../editor/pictureSummary';
 import type { PictureSummary } from '../editor/pictureSummary';
 import type { SavedPicture } from '../editor/savedPicture';
@@ -9,7 +9,7 @@ import { pictureThumbnails } from '../app/pictureThumbnails';
 import { galleryThumbnailTier } from '../app/thumbnailSize';
 import { ColoringPageActionIcon } from './ColoringPageActionIcon';
 import { useLatest } from './useLatest';
-import { useGallerySwipe } from './useGallerySwipe';
+import { usePictureView } from './usePictureView';
 import { DialogHeader } from './DialogHeader';
 import drawingAction from '@studioodle-assets/interface/start-coloring.png';
 
@@ -25,8 +25,8 @@ type Props = {
   onPrint: (picture: SavedPicture) => void; onAddPage: (picture: SavedPicture) => void;
 };
 /** Only the selected picture owns source loading and preview resources. */
-function ViewerImage({ summary, width, height, loadPicture, onLoaded, disabled, onEdit }: {
-  summary: PictureSummary; width: number; height: number;
+function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, onEdit }: {
+  summary: PictureSummary; transform: string;
   loadPicture: Props['loadPicture']; onLoaded: (picture: SavedPicture) => void;
   disabled: boolean; onEdit: () => void;
 }) {
@@ -56,9 +56,11 @@ function ViewerImage({ summary, width, height, loadPicture, onLoaded, disabled, 
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [latest, summary.id, summary.updatedAt, attempt]);
   return <>
-    <button type="button" className="picture-viewer-paper" style={{ width, height, background: summary.background }} disabled={disabled} aria-label={`Edit picture: ${summary.title}`} title="Edit this picture" onClick={onEdit}>
-      {(sharp || cached) && <img ref={preview} className="picture-viewer-image" src={sharp ?? cached?.url} data-picture-id={summary.id} data-quality={sharp ? 'sharp' : 'thumbnail'} alt={summary.title} draggable={false} onError={() => setError(true)} />}
-    </button>
+    <div className="picture-viewer-viewport">
+      <button type="button" className="picture-viewer-paper" style={{ transform, background: summary.background }} disabled={disabled} aria-label={`Edit picture: ${summary.title}`} title="Edit this picture" onClick={onEdit}>
+        {(sharp || cached) && <img ref={preview} className="picture-viewer-image" src={sharp ?? cached?.url} data-picture-id={summary.id} data-quality={sharp ? 'sharp' : 'thumbnail'} alt={summary.title} draggable={false} onError={() => setError(true)} />}
+      </button>
+    </div>
     {!sharp && !error && <span className="viewer-loading" role="status"><LoaderCircle className="preview-spinner" aria-hidden="true" />Preparing preview</span>}
     {error && <div className="viewer-loading" role="status"><span>Could not load the full preview.</span><button className="icon-button" data-no-gallery-swipe aria-label="Retry picture preview" onClick={() => { setError(false); setSharp(undefined); setAttempt(value => value + 1); }}><RotateCw aria-hidden="true" /></button></div>}
   </>;
@@ -84,18 +86,35 @@ export function PictureViewer(props: Props) {
   const size = paperSize(summary.format, summary.size), ratio = size.width / size.height;
   const width = Math.min(bounds.width, bounds.height * ratio), height = width / ratio;
   const disabled = !picture || opening || actionBusy, navigationDisabled = count < 2 || opening || actionBusy;
-  const gallerySwipe = useGallerySwipe(onNavigate, !navigationDisabled);
+  const cameraDisabled = opening || actionBusy;
+  const camera = usePictureView(key, width, height, onNavigate, !navigationDisabled, !cameraDisabled);
+  const { x, y, scale } = camera.view;
+  const transform = `translate(${x}px, ${y}px) scale(${scale})`;
   const close = () => { if (!opening) onClose(); };
   return <dialog ref={dialog} className="setup-dialog picture-viewer" aria-labelledby="picture-viewer-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
     if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
+    if (!cameraDisabled && camera.panMode && camera.zoomed && event.key.startsWith('Arrow')) {
+      event.preventDefault();
+      const step = 32;
+      camera.panBy(event.key === 'ArrowLeft' ? step : event.key === 'ArrowRight' ? -step : 0,
+        event.key === 'ArrowUp' ? step : event.key === 'ArrowDown' ? -step : 0);
+      return;
+    }
     if (!navigationDisabled && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { event.preventDefault(); onNavigate(event.key === 'ArrowLeft' ? 'previous' : 'next'); }
   }}>
     <div className="picture-viewer-layout" aria-busy={opening}>
-      <div className="picture-viewer-header"><DialogHeader id="picture-viewer-title" title={<span className="sr-only">View picture: {summary.title}</span>} onClose={close} closeLabel="Close picture viewer" closeDisabled={opening} /></div>
+      <div className="picture-viewer-header"><DialogHeader id="picture-viewer-title" title={<span className="sr-only">View picture: {summary.title}</span>} onClose={close} closeLabel="Close picture viewer" closeDisabled={opening}>
+        <div className="viewer-camera" role="group" aria-label="Picture view controls">
+          <button type="button" className="icon-button" aria-label="Pan picture" title="Pan with the arrow keys" aria-pressed={camera.panMode && camera.zoomed} disabled={cameraDisabled || !camera.zoomed} onClick={() => camera.setPanMode(!camera.panMode)}><Hand aria-hidden="true" /></button>
+          <button type="button" className="icon-button" aria-label="Zoom out" title="Zoom out" disabled={cameraDisabled || !camera.zoomed} onClick={() => scale <= 1.25 ? camera.reset() : camera.zoomBy(1 / 1.25)}><ZoomOut aria-hidden="true" /></button>
+          <button type="button" className="icon-button" aria-label="Zoom in" title="Zoom in" disabled={cameraDisabled || !camera.canZoomIn} onClick={() => camera.zoomBy(1.25)}><ZoomIn aria-hidden="true" /></button>
+          <button type="button" className="icon-button" aria-label="Fit picture" title="Fit picture" disabled={cameraDisabled || !camera.zoomed} onClick={camera.reset}><Maximize aria-hidden="true" /></button>
+        </div>
+      </DialogHeader></div>
       <div ref={browser} className="viewer-browser">
         <button className="icon-button viewer-previous" disabled={navigationDisabled} aria-label="Previous picture in viewer" title="Previous picture" onClick={() => onNavigate('previous')}><ArrowLeft aria-hidden="true" /></button>
-        <div className="picture-viewer-stage" style={{ height }} {...gallerySwipe}>
-          <ViewerImage key={key} summary={summary} width={width} height={height} disabled={disabled} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
+        <div className="picture-viewer-stage" style={{ width, height }} data-zoomed={camera.zoomed || undefined} {...camera.handlers}>
+          <ViewerImage key={key} summary={summary} transform={transform} disabled={disabled} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
         </div>
         <button className="icon-button viewer-next" disabled={navigationDisabled} aria-label="Next picture in viewer" title="Next picture" onClick={() => onNavigate('next')}><ArrowRight aria-hidden="true" /></button>
         <span className="sr-only" role="status">Saved picture {index + 1} of {count}</span>
