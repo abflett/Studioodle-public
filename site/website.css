@@ -153,6 +153,26 @@ h1 em {
 .download:hover {
   background:color-mix(in srgb,var(--surface),var(--text) 8%)
 }
+.android-install {
+  margin-top:16px;
+  font-size:14px;
+  line-height:1.6
+}
+.android-install summary {
+  font-weight:850;
+  cursor:pointer;
+  width:fit-content
+}
+.android-install summary:focus-visible {
+  outline:3px solid var(--text);
+  outline-offset:5px
+}
+.android-install ol {
+  padding-inline-start:24px
+}
+.android-install li + li {
+  margin-top:8px
+}
 .small-note {
   font-size:13px;
   line-height:1.7;
