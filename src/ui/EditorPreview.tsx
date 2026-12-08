@@ -22,7 +22,7 @@ import { paperSize } from '../editor/document';
 import { maximumPaperZoom, usePaperView } from './usePaperView';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Undo2, House, Shapes, Palette, Brush, PaintBucket, X, Eraser, MousePointer2, Move, ZoomIn, ZoomOut, Maximize, View, Save } from 'lucide-react';
+import { Undo2, House, Shapes, Palette, Brush, PaintBucket, X, Eraser, MousePointer2, Move, ZoomIn, ZoomOut, Maximize, Camera, Save } from 'lucide-react';
 import { EditorLayerShadows } from './EditorLayerShadows';
 import { EditorCanvas } from './EditorCanvas';
 import { createEditorBridge } from '../editor/bridge';
@@ -216,7 +216,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
         <button title="Home" aria-label="Go home" onClick={goHome}><House aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="View and selection">
-        {wideRibbon ? viewTools : <button ref={viewToggle} title="View controls" aria-label="View controls" aria-pressed={tool === 'pan' || drawerOpen} aria-expanded={drawerOpen} aria-controls={drawerOpen ? 'editor-view-tools' : undefined} onClick={() => setViewOpen(!viewOpen)}><View aria-hidden="true" /></button>}
+        {wideRibbon ? viewTools : <button ref={viewToggle} title="View controls" aria-label="View controls" aria-pressed={tool === 'pan' || drawerOpen} aria-expanded={drawerOpen} aria-controls={drawerOpen ? 'editor-view-tools' : undefined} onClick={() => setViewOpen(!viewOpen)}><Camera aria-hidden="true" /></button>}
         <button title={focused ? 'Exit focus to select stickers' : 'Select and move stickers (V)'} aria-keyshortcuts="V" aria-label="Select and move stickers" aria-pressed={tool === 'select'} disabled={!!focused} onClick={toggleSelect}><MousePointer2 aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="Drawing tools">
