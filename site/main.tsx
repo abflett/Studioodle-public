@@ -8,10 +8,10 @@ import heroArtwork from '@studioodle-brand-art/site-beach-editor.webp';
 import '@fontsource-variable/nunito';
 
 const downloads = [
-  { label: 'Download for Windows', url: websiteLinks.windows },
+  { label: 'Get it from Microsoft Store', url: websiteLinks.microsoftStore },
+  { label: 'Windows installer (.exe, unsigned)', url: websiteLinks.windows },
   { label: 'Download Android APK', url: websiteLinks.android },
   { label: 'Google Play', url: websiteLinks.googlePlay },
-  { label: 'Microsoft Store', url: websiteLinks.microsoftStore },
 ].filter(item => item.url);
 
 export function Website() {
