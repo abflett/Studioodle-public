@@ -1,6 +1,8 @@
 import { version } from '../package.json';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { websiteLinks, news } from '@studioodle-site-content';
+import { applyTheme, readTheme, saveTheme, type ThemePreference } from '../src/ui/theme';
 import './website.css';
 import heroArtwork from '@studioodle-brand-art/site-beach-editor.webp';
 import '@fontsource-variable/nunito';
@@ -13,8 +15,35 @@ const downloads = [
 ].filter(item => item.url);
 
 export function Website() {
+  const [theme, setTheme] = useState(readTheme);
+
+  useEffect(() => {
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const update = () => applyTheme(theme);
+    update();
+    system.addEventListener('change', update);
+    return () => system.removeEventListener('change', update);
+  }, [theme]);
+
+  function changeTheme(preference: ThemePreference) {
+    applyTheme(preference);
+    saveTheme(preference);
+    setTheme(preference);
+  }
+
   return <>
-    <header className="site-header"><a className="wordmark" href="#home" aria-label="Studioodle home"><img src="./favicon.svg" alt="" />Studioodle<span>.</span></a><nav aria-label="Main navigation"><a href="#news">Latest news</a>{websiteLinks.source && <a href={websiteLinks.source}>Source code</a>}</nav></header>
+    <header className="site-header">
+      <a className="wordmark" href="#home" aria-label="Studioodle home"><img src="./favicon.svg" alt="" />Studioodle<span>.</span></a>
+      <nav aria-label="Main navigation"><a href="#news">Latest news</a>{websiteLinks.source && <a href={websiteLinks.source}>Source code</a>}</nav>
+      <label className="theme-control">
+        Theme
+        <select value={theme} onChange={event => changeTheme(event.currentTarget.value as ThemePreference)}>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
     <main id="home">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">A little room for imagination</p><h1 id="hero-title">Make a mark.<br />Make it <em>yours.</em></h1><p className="intro">Welcome to Studioodle. Draw, color and play with stickers in your own free drawing studio.</p>
@@ -22,8 +51,8 @@ export function Website() {
           <p className="small-note">Free to create. No account needed.<br />Pictures stay in this browser on this device.<br />Open Install &amp; updates in the app for offline use. On iPhone/iPad, use Share, then Add to Home Screen in Safari.</p>
           {!downloads.length && <p className="availability">Prefer an installed app? Downloads and store links are on their way.</p>}
         </div>
-        <div className="artwork">
-          <img src={heroArtwork} width={1664} height={1008} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
+        <div className="tablet">
+          <img src={heroArtwork} width={1856} height={1044} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
         </div>
       </section>
       <section className="news-section" id="news" aria-labelledby="news-title"><div className="section-heading"><p className="eyebrow">From the studio</p><h2 id="news-title">The latest doodles.</h2></div>{news.map(post => <article key={post.date + post.title}><time dateTime={post.date}>{new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(post.date))}</time><div><h3>{post.title}</h3>{post.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div></article>)}</section>
@@ -32,4 +61,5 @@ export function Website() {
   </>;
 }
 
+applyTheme(readTheme());
 createRoot(document.getElementById('root')!).render(<Website />);
