@@ -22,6 +22,7 @@ import { usePictureLibrary } from './usePictureLibrary';
 import type { SavedPicture } from '../editor/savedPicture';
 import { printPicture } from '../app/pictureOutput';
 import { GalleryPreview } from './GalleryPreview';
+import { useGallerySwipe } from './useGallerySwipe';
 import { mergeColoringPages } from '../editor/coloringBook';
 import type { ColoringBookPage } from '../editor/coloringBook';
 import { useEffect, useMemo, useState, useRef, useCallback, useLayoutEffect } from 'react';
@@ -137,6 +138,7 @@ export function SelectionScreen({ opening = false, openingError = false, onOpen,
     setPageTurn(direction);
     setSampleIndex(index => (index + (direction === 'next' ? 1 : saved.length - 1)) % saved.length);
   };
+  const gallerySwipe = useGallerySwipe(browseSaved, saved.length > 1 && !opening);
   const addedLayouts = useMemo(() => new Set(customPages.map(coloringPageLayoutFingerprint)), [customPages]);
   const pageAdded = !!currentSummary?.pageLayout && addedLayouts.has(currentSummary.pageLayout);
   const selectedKey = currentSummary ? `${currentSummary.id}:${currentSummary.updatedAt}` : undefined;
@@ -193,7 +195,7 @@ export function SelectionScreen({ opening = false, openingError = false, onOpen,
           <div className="picture-carousel" data-paper-shape={frontPaper.shape}>
             <button className="icon-button" aria-label="Previous saved picture" disabled={saved.length < 2} onClick={() => browseSaved('previous')}><Arrow direction="left" /></button>
             <div className="saved-picture-card" role="group" aria-labelledby="your-pictures-label">
-              <button className="choice-card previous-picture" aria-label={currentSummary ? `View saved picture: ${currentSummary.title}` : 'View a saved picture (no saved pictures yet)'} title={currentSummary ? `View ${currentSummary.title}` : 'Your pictures'} disabled={!currentSummary} aria-haspopup="dialog" onClick={() => { setActionError(undefined); setNotice(undefined); setViewing(true); }}>
+              <button className="choice-card previous-picture" {...gallerySwipe} aria-label={currentSummary ? `View saved picture: ${currentSummary.title}` : 'View a saved picture (no saved pictures yet)'} title={currentSummary ? `View ${currentSummary.title}` : 'Your pictures'} disabled={!currentSummary} aria-haspopup="dialog" onClick={() => { setActionError(undefined); setNotice(undefined); setViewing(true); }}>
                 <span className="choice-art portfolio-stage">
                   <span className="portfolio-stack" aria-hidden="true">
                     <img className="portfolio-stack-art" src={savedStackImage.artwork} srcSet={savedStackImage.srcSet} sizes={savedStackImage.sizes} alt="" draggable={false} decoding="async" />

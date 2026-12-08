@@ -9,6 +9,7 @@ import { pictureThumbnails } from '../app/pictureThumbnails';
 import { galleryThumbnailTier } from '../app/thumbnailSize';
 import { ColoringPageActionIcon } from './ColoringPageActionIcon';
 import { useLatest } from './useLatest';
+import { useGallerySwipe } from './useGallerySwipe';
 import { DialogHeader } from './DialogHeader';
 import drawingAction from '@studioodle-assets/interface/start-coloring.png';
 
@@ -59,7 +60,7 @@ function ViewerImage({ summary, width, height, loadPicture, onLoaded, disabled, 
       {(sharp || cached) && <img ref={preview} className="picture-viewer-image" src={sharp ?? cached?.url} data-picture-id={summary.id} data-quality={sharp ? 'sharp' : 'thumbnail'} alt={summary.title} draggable={false} onError={() => setError(true)} />}
     </button>
     {!sharp && !error && <span className="viewer-loading" role="status"><LoaderCircle className="preview-spinner" aria-hidden="true" />Preparing preview</span>}
-    {error && <div className="viewer-loading" role="status"><span>Could not load the full preview.</span><button className="icon-button" aria-label="Retry picture preview" onClick={() => { setError(false); setSharp(undefined); setAttempt(value => value + 1); }}><RotateCw aria-hidden="true" /></button></div>}
+    {error && <div className="viewer-loading" role="status"><span>Could not load the full preview.</span><button className="icon-button" data-no-gallery-swipe aria-label="Retry picture preview" onClick={() => { setError(false); setSharp(undefined); setAttempt(value => value + 1); }}><RotateCw aria-hidden="true" /></button></div>}
   </>;
 }
 /** Persistent modal/navigation; only its image changes while browsing. */
@@ -83,6 +84,7 @@ export function PictureViewer(props: Props) {
   const size = paperSize(summary.format, summary.size), ratio = size.width / size.height;
   const width = Math.min(bounds.width, bounds.height * ratio), height = width / ratio;
   const disabled = !picture || opening || actionBusy, navigationDisabled = count < 2 || opening || actionBusy;
+  const gallerySwipe = useGallerySwipe(onNavigate, !navigationDisabled);
   const close = () => { if (!opening) onClose(); };
   return <dialog ref={dialog} className="setup-dialog picture-viewer" aria-labelledby="picture-viewer-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
     if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
@@ -92,7 +94,7 @@ export function PictureViewer(props: Props) {
       <div className="picture-viewer-header"><DialogHeader id="picture-viewer-title" title={<span className="sr-only">View picture: {summary.title}</span>} onClose={close} closeLabel="Close picture viewer" closeDisabled={opening} /></div>
       <div ref={browser} className="viewer-browser">
         <button className="icon-button viewer-previous" disabled={navigationDisabled} aria-label="Previous picture in viewer" title="Previous picture" onClick={() => onNavigate('previous')}><ArrowLeft aria-hidden="true" /></button>
-        <div className="picture-viewer-stage" style={{ height }}>
+        <div className="picture-viewer-stage" style={{ height }} {...gallerySwipe}>
           <ViewerImage key={key} summary={summary} width={width} height={height} disabled={disabled} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
         </div>
         <button className="icon-button viewer-next" disabled={navigationDisabled} aria-label="Next picture in viewer" title="Next picture" onClick={() => onNavigate('next')}><ArrowRight aria-hidden="true" /></button>
