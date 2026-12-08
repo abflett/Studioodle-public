@@ -139,20 +139,21 @@ h1 em {
 .intro {
   max-width:420px;
   font-size:20px;
-  line-height:1.65
+  line-height:1.65;
+  margin-bottom:20px
 }
 .download-options {
   display:flex;
   flex-wrap:wrap;
-  gap:12px;
-  margin-top:30px
+  gap:8px;
+  margin-top:18px
 }
 .launch,.download {
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  gap:22px;
-  padding:16px 23px;
+  gap:9px;
+  padding:13px 18px;
   border-radius:12px;
   text-decoration:none;
   font-weight:850
@@ -172,36 +173,48 @@ h1 em {
 .download:hover {
   background:color-mix(in srgb,var(--surface),var(--text) 8%)
 }
-.android-install {
-  margin-top:16px;
+.download-options .download {
+  min-height:44px;
+  padding:9px 12px;
+  font-size:14px;
+  font-weight:800
+}
+.alternate-download {
+  display:inline-block;
+  margin-top:9px;
+  padding-block:5px;
+  font-size:13px;
+  font-weight:800
+}
+.alternate-download span {
+  color:var(--muted);
+  font-weight:600
+}
+.install-help {
+  margin-top:10px;
   font-size:14px;
   line-height:1.6
 }
-.android-install summary {
-  font-weight:850;
+.install-help summary {
+  font-weight:800;
   cursor:pointer;
-  width:fit-content
+  width:fit-content;
+  padding-block:4px
 }
-.android-install summary:focus-visible {
+.install-help summary:focus-visible {
   outline:3px solid var(--text);
   outline-offset:5px
 }
-.android-install ol {
+.install-help ol {
   padding-inline-start:24px
 }
-.android-install li + li {
+.install-help li + li {
   margin-top:8px
 }
 .small-note {
   font-size:13px;
-  line-height:1.7;
-  margin-top:22px;
-  color:var(--muted)
-}
-.availability {
-  font-size:13px;
   line-height:1.6;
-  max-width:340px;
+  margin:10px 0 0;
   color:var(--muted)
 }
 .tablet {
@@ -334,9 +347,6 @@ footer a {
   }
   .hero .intro {
     margin-bottom:0
-  }
-  .download-options {
-    margin-top:0
   }
   .tablet {
     width:calc(100% - 16px);

@@ -1,7 +1,7 @@
 import { version } from '../package.json';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Globe, Monitor, Moon, Smartphone, Sun } from 'lucide-react';
 import { websiteLinks, news } from '@studioodle-site-content';
 import { applyTheme, readTheme, saveTheme, type ThemePreference } from '../src/ui/theme';
 import './website.css';
@@ -10,10 +10,9 @@ import lightHeroArtwork from '@studioodle-brand-art/site-beach-editor-light.webp
 import '@fontsource-variable/nunito';
 
 const downloads = [
-  { label: 'Get it from Microsoft Store', url: websiteLinks.microsoftStore },
-  { label: 'Windows installer (.exe, unsigned)', url: websiteLinks.windows },
-  { label: 'Download Android APK', url: websiteLinks.android },
-  { label: 'Google Play', url: websiteLinks.googlePlay },
+  { label: 'Microsoft Store', url: websiteLinks.microsoftStore, Icon: Monitor },
+  { label: 'Android APK', url: websiteLinks.android, Icon: Smartphone },
+  { label: 'Google Play', url: websiteLinks.googlePlay, Icon: Smartphone },
 ].filter(item => item.url);
 
 const themeOptions = [
@@ -59,12 +58,19 @@ export function Website() {
           <img className="tablet-dark" src={darkHeroArtwork} width={1856} height={1044} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
         </div>
         <div className="hero-actions">
-          <div className="download-options"><a className="launch" href="./app/">Launch Studioodle <span aria-hidden="true">&#8599;</span></a>{downloads.map(item => <a className="download" key={item.label} href={item.url}>{item.label}</a>)}</div>
-          {websiteLinks.android && <details className="android-install">
-            <summary>How to install the Android APK</summary>
+          <a className="launch" href="./app/"><Globe size={18} aria-hidden="true" />Open in browser</a>
+          <p className="small-note">Free, no account needed. Your pictures stay on this device.</p>
+          {downloads.length > 0 && <div className="download-options">
+            {downloads.map(({ label, url, Icon }) =>
+              <a className="download" key={label} href={url}><Icon size={17} aria-hidden="true" />{label}</a>
+            )}
+          </div>}
+          {websiteLinks.windows && <a className="alternate-download" href={websiteLinks.windows}>Windows .exe <span>(unsigned)</span></a>}
+          {websiteLinks.android && <details className="install-help">
+            <summary>Android install help</summary>
             <p>This publisher-signed download is for 64-bit ARM phones and tablets running Android 7.0 or later.</p>
             <ol>
-              <li>Tap <strong>Download Android APK</strong> above, then open the downloaded file from your browser or the Downloads folder.</li>
+              <li>Tap <strong>Android APK</strong> above, then open the downloaded file from your browser or the Downloads folder.</li>
               <li>If Android asks for permission, tap <strong>Settings</strong> and turn on <strong>Allow from this source</strong> for the browser or file manager that opened the APK.</li>
               <li>Go back to the installer and tap <strong>Install</strong>.</li>
               <li>After the install attempt, search device Settings for <strong>Install unknown apps</strong>. Select the same browser or file manager and turn <strong>Allow from this source</strong> back off if you enabled it.</li>
@@ -73,8 +79,11 @@ export function Website() {
             <p><strong>Samsung Galaxy:</strong> If the message names Auto Blocker, go to <strong>Settings → Security and privacy → Auto Blocker</strong>. If it was on, you can turn it off for the install and turn it back on immediately afterward.</p>
             <p>Keep Google Play Protect on. If you see a Play Protect warning or an unverified-developer block, or your school or workplace manages the tablet and blocks installs, you can <a href="./app/">use Studioodle in your browser</a>.</p>
           </details>}
-          <p className="small-note">Free to create. No account needed.<br />Pictures stay in this browser on this device.<br />Open Install &amp; updates in the app for offline use. On iPhone/iPad, use Share, then Add to Home Screen in Safari.</p>
-          {!downloads.length && <p className="availability">Prefer an installed app? Downloads and store links are on their way.</p>}
+          <details className="install-help">
+            <summary>Install on iPhone or iPad</summary>
+            <p><a href="./app/">Open Studioodle in Safari</a>, then tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>. Keep <strong>Open as Web App</strong> enabled if offered, then tap <strong>Add</strong>.</p>
+            <p>For illustrated steps and offline status, open the globe button (<strong>Install and updates</strong>) in Studioodle.</p>
+          </details>
         </div>
       </section>
       <section className="news-section" id="news" aria-labelledby="news-title"><div className="section-heading"><p className="eyebrow">From the studio</p><h2 id="news-title">The latest doodles.</h2></div>{news.map(post => <article key={post.date + post.title}><time dateTime={post.date}>{new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(post.date))}</time><div><h3>{post.title}</h3>{post.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div></article>)}</section>
