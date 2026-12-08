@@ -22,7 +22,7 @@ type StartupState =
   | { phase: 'ready'; module: EditorModule }
   | { phase: 'error' };
 
-const minimumSplashDuration = 2000;
+const splashHoldDuration = 2000;
 
 export function App() {
   const saveError = useSyncExternalStore(pictureSaves.subscribe, pictureSaves.hasErrors);
@@ -58,22 +58,16 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    const deadline = performance.now() + minimumSplashDuration;
     let readyTimer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       void prepareStudio((completed, total) => {
         if (active) setStartup({ phase: 'loading', completed, total });
       }).then((module) => {
         if (!active) return;
-        const duration = deadline - performance.now();
-        if (duration <= 0) {
-          setStartup({ phase: 'ready', module });
-          return;
-        }
-        setStartup({ phase: 'countdown', deadline });
+        setStartup({ phase: 'countdown', deadline: performance.now() + splashHoldDuration });
         readyTimer = setTimeout(() => {
           if (active) setStartup({ phase: 'ready', module });
-        }, Math.ceil(duration));
+        }, splashHoldDuration);
       }).catch(() => {
         if (active) {
           setStartup({ phase: 'error' });
@@ -91,7 +85,7 @@ export function App() {
         <div className="splash-panel">
           <Brand />
           <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : startup.phase === 'countdown' ? 'Studioodle is ready and will open shortly.' : 'Getting your studio ready.'}</span>
-          {!failed && <SplashProgress {...startup} holdDuration={minimumSplashDuration} />}
+          {!failed && <SplashProgress {...startup} holdDuration={splashHoldDuration} />}
           <p className="splash-credit">Designed by Adam Flett</p>
           {failed && <button className="icon-button" aria-label="Try loading again" onClick={() => {
             setStartup({ phase: 'loading', completed: 0, total: startupTaskCount });

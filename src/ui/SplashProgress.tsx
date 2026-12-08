@@ -32,7 +32,7 @@ export function SplashProgress(props: SplashProgressProps) {
     >
       <svg viewBox="0 0 56 56" aria-hidden="true">
         <circle className="splash-progress-track" cx="28" cy="28" r="24.5" />
-        <circle className="splash-countdown-arc" cx="28" cy="28" r="24.5" pathLength="100" style={{ animationDuration: `${props.holdDuration}ms` }} />
+        {!loading && <circle className="splash-countdown-arc" cx="28" cy="28" r="24.5" pathLength="100" style={{ animationDuration: `${props.holdDuration}ms` }} />}
         <circle className="splash-progress-arc" cx="28" cy="28" r="18.5" pathLength="100" strokeDashoffset={(1 - progress) * 100} />
       </svg>
       {loading

@@ -1,5 +1,7 @@
 import { paperLayers } from './paperLayers';
 import { selectionImage } from './displayImages';
+import beachBackdrop from '@studioodle-assets/backgrounds/selection-beach.webp';
+import nightBackdrop from '@studioodle-assets/backgrounds/selection-night.webp';
 import landscapeSheet from '@studioodle-assets/selection/sheet-landscape-overlay.svg';
 import landscapeMask from '@studioodle-assets/selection/sheet-landscape-mask.svg';
 import landscapeSilhouette from '@studioodle-assets/selection/sheet-landscape-silhouette.svg';
@@ -23,7 +25,7 @@ export function portfolioPaper(ratio: number) {
   return portfolioPapers.reduce((best, paper) => Math.abs(Math.log(ratio / paper.ratio)) < Math.abs(Math.log(ratio / best.ratio)) ? paper : best);
 }
 const illustrationSources = [...pictureChoices, savedStackImage, ...portfolioPapers.flatMap(paper => [paper.artwork, paper.artworkMask, paper.backingMask]).map(artwork => ({ artwork, srcSet: '', sizes: '' }))];
-export const startupTaskCount = 1 + illustrationSources.length;
+export const startupTaskCount = 2 + illustrationSources.length;
 export type EditorModule = typeof import('../ui/EditorPreview');
 
 export async function prepareStudio(report: (completed: number, total: number) => void): Promise<EditorModule> {
@@ -32,7 +34,8 @@ export async function prepareStudio(report: (completed: number, total: number) =
   const finish = () => report(++completed, startupTaskCount);
   const module = import('../ui/EditorPreview').then(editor => { finish(); return editor; });
   // Decode while the splash is visible, so the wordless choices arrive ready.
-  const illustrations = illustrationSources.map(async artwork => {
+  const backdrop = document.documentElement.dataset.theme === 'dark' ? nightBackdrop : beachBackdrop;
+  const illustrations = [...illustrationSources, { artwork: backdrop, srcSet: '', sizes: '' }].map(async artwork => {
     const image = new Image();
     image.sizes = artwork.sizes;
     image.srcset = artwork.srcSet;
