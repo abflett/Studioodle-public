@@ -71,17 +71,16 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 .splash-panel .brand-icon { width: clamp(72px, 22vmin, 156px); }
 .splash-panel .brand-name { font-size: clamp(32px, 7vmin, 60px); }
 @media (max-height: 420px) { .splash-panel { padding: 16px 20px 44px; gap: 12px; border-radius: 24px; } .splash-panel .brand { gap: 8px; } .splash-panel .splash-credit { bottom: 14px; } }
-.splash-progress { --splash-gold: #9a681f; --splash-sweep: #35545c99; position: relative; display: grid; place-items: center; width: clamp(46px, 12vmin, 62px); aspect-ratio: 1; }
-:root[data-theme='dark'] .splash-progress { --splash-gold: #ebc472; --splash-sweep: #fffaf0bb; }
+.splash-progress { --splash-gold: #9a681f; --splash-sweep: #526368b3; display: grid; place-items: center; width: clamp(32px, 8.4vmin, 44px); aspect-ratio: 1; }
+:root[data-theme='dark'] .splash-progress { --splash-gold: #ebc472; --splash-sweep: #d5dde4b8; }
 .splash-progress svg { grid-area: 1 / 1; width: 100%; fill: none; transform: rotate(-90deg); }
-.splash-progress-track { stroke: var(--text); stroke-opacity: .22; stroke-width: 3; }
-.splash-progress-arc { stroke: var(--splash-gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; }
-.splash-progress[role='progressbar'] .splash-progress-arc { transition: stroke-dashoffset 120ms ease-out; }
-.splash-countdown-arc { stroke: var(--splash-sweep); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: splash-countdown-sweep linear forwards; }
-.splash-countdown { grid-area: 1 / 1; font-size: clamp(11px, 3vmin, 14px); font-weight: 850; font-variant-numeric: tabular-nums; }
+.splash-progress-track { stroke: var(--text); stroke-opacity: .22; stroke-width: 5.5; }
+.splash-progress-arc { stroke: var(--splash-gold); stroke-width: 4; stroke-dasharray: 100; transition: stroke-dashoffset 240ms ease-out; }
+.splash-countdown-arc { stroke: var(--splash-sweep); stroke-width: 5.5; stroke-dasharray: 100; stroke-dashoffset: 100; animation: splash-countdown-sweep linear forwards; }
+.splash-progress-label { grid-area: 1 / 1; font-size: clamp(8px, 2vmin, 10px); font-weight: 600; font-variant-numeric: tabular-nums; }
 @keyframes splash-countdown-sweep { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .splash-progress[role='progressbar'] .splash-progress-arc { transition: none; }
+  .splash-progress-arc { transition: none; }
   .splash-countdown-arc { display: none; }
 }
 .splash-credit { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); margin: 0; font-size: 14px; color: var(--text); }

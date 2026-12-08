@@ -18,7 +18,7 @@ import type { ThemePreference } from './theme';
 
 type StartupState =
   | { phase: 'loading'; completed: number; total: number }
-  | { phase: 'countdown'; deadline: number; duration: number }
+  | { phase: 'countdown'; deadline: number }
   | { phase: 'ready'; module: EditorModule }
   | { phase: 'error' };
 
@@ -70,7 +70,7 @@ export function App() {
           setStartup({ phase: 'ready', module });
           return;
         }
-        setStartup({ phase: 'countdown', deadline, duration });
+        setStartup({ phase: 'countdown', deadline });
         readyTimer = setTimeout(() => {
           if (active) setStartup({ phase: 'ready', module });
         }, Math.ceil(duration));
@@ -91,7 +91,7 @@ export function App() {
         <div className="splash-panel">
           <Brand />
           <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : startup.phase === 'countdown' ? 'Studioodle is ready and will open shortly.' : 'Getting your studio ready.'}</span>
-          {!failed && <SplashProgress {...startup} />}
+          {!failed && <SplashProgress {...startup} holdDuration={minimumSplashDuration} />}
           <p className="splash-credit">Designed by Adam Flett</p>
           {failed && <button className="icon-button" aria-label="Try loading again" onClick={() => {
             setStartup({ phase: 'loading', completed: 0, total: startupTaskCount });
