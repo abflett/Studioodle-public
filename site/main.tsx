@@ -1,6 +1,7 @@
 import { version } from '../package.json';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { websiteLinks, news } from '@studioodle-site-content';
 import { applyTheme, readTheme, saveTheme, type ThemePreference } from '../src/ui/theme';
 import './website.css';
@@ -14,6 +15,12 @@ const downloads = [
   { label: 'Download Android APK', url: websiteLinks.android },
   { label: 'Google Play', url: websiteLinks.googlePlay },
 ].filter(item => item.url);
+
+const themeOptions = [
+  { value: 'system', label: 'System theme', Icon: Monitor },
+  { value: 'light', label: 'Light theme', Icon: Sun },
+  { value: 'dark', label: 'Dark theme', Icon: Moon },
+] as const;
 
 export function Website() {
   const [theme, setTheme] = useState(readTheme);
@@ -36,14 +43,13 @@ export function Website() {
     <header className="site-header">
       <a className="wordmark" href="#home" aria-label="Studioodle home"><img src="./favicon.svg" alt="" />Studioodle<span>.</span></a>
       <nav aria-label="Main navigation"><a href="#news">Latest news</a>{websiteLinks.source && <a href={websiteLinks.source}>Source code</a>}</nav>
-      <label className="theme-control">
-        Theme
-        <select value={theme} onChange={event => changeTheme(event.currentTarget.value as ThemePreference)}>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <div className="theme-control" role="group" aria-label="Color theme">
+        {themeOptions.map(({ value, label, Icon }) =>
+          <button key={value} type="button" aria-label={label} title={label} aria-pressed={theme === value} onClick={() => changeTheme(value)}>
+            <Icon aria-hidden="true" size={17} />
+          </button>
+        )}
+      </div>
     </header>
     <main id="home">
       <section className="hero" aria-labelledby="hero-title">
