@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore, useRef } from 'react';
 import { pictureSaves } from '../app/pictures';
 import { prepareStickers } from '../editor/vectorStickers';
 import { RotateCcw, Play } from 'lucide-react';
-import { startupTaskCount, prepareStudio } from '../app/startup';
+import { startupTaskCount, prepareSplashBackdrop, prepareStudio } from '../app/startup';
 import type { EditorModule } from '../app/startup';
 import type { EditorSetup } from '../editor/setup';
 import { Brand } from './Brand';
@@ -18,7 +18,6 @@ import type { ThemePreference } from './theme';
 
 type StartupState =
   | { phase: 'loading'; completed: number; total: number }
-  | { phase: 'countdown'; deadline: number }
   | { phase: 'ready'; module: EditorModule }
   | { phase: 'error' };
 
@@ -38,6 +37,7 @@ export function App() {
   useEffect(() => () => { openRequest.current++; }, []);
   const [openError, setOpenError] = useState(false);
   const [startup, setStartup] = useState<StartupState>({ phase: 'loading', completed: 0, total: startupTaskCount });
+  const [splashDeadline, setSplashDeadline] = useState<number>();
   const [attempt, setAttempt] = useState(0);
   const [choice, setChoice] = useState<EditorSetup | null>(null);
   const [theme, setTheme] = useState(readTheme);
@@ -60,16 +60,23 @@ export function App() {
     let active = true;
     let readyTimer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
-      void prepareStudio((completed, total) => {
+      const studio = prepareStudio((completed, total) => {
         if (active) setStartup({ phase: 'loading', completed, total });
-      }).then((module) => {
+      });
+      const splashHold = prepareSplashBackdrop().then(() => new Promise<void>(resolve => {
+        if (active) {
+          setSplashDeadline(performance.now() + splashHoldDuration);
+          readyTimer = setTimeout(resolve, splashHoldDuration);
+        } else {
+          resolve();
+        }
+      }));
+      void Promise.all([studio, splashHold]).then(([module]) => {
         if (!active) return;
-        setStartup({ phase: 'countdown', deadline: performance.now() + splashHoldDuration });
-        readyTimer = setTimeout(() => {
-          if (active) setStartup({ phase: 'ready', module });
-        }, splashHoldDuration);
+        setStartup({ phase: 'ready', module });
       }).catch(() => {
         if (active) {
+          clearTimeout(readyTimer);
           setStartup({ phase: 'error' });
           active = false; // Other tasks must not overwrite the failure with progress.
         }
@@ -84,11 +91,12 @@ export function App() {
       <main className="splash" aria-label="Studioodle">
         <div className="splash-panel">
           <Brand />
-          <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : startup.phase === 'countdown' ? 'Studioodle is ready and will open shortly.' : 'Getting your studio ready.'}</span>
-          {!failed && <SplashProgress {...startup} holdDuration={splashHoldDuration} />}
+          <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : startup.completed === startup.total ? 'Studioodle is ready and will open shortly.' : 'Getting your studio ready.'}</span>
+          {!failed && <SplashProgress completed={startup.completed} total={startup.total} deadline={splashDeadline} holdDuration={splashHoldDuration} />}
           <p className="splash-credit">Designed by Adam Flett</p>
           {failed && <button className="icon-button" aria-label="Try loading again" onClick={() => {
             setStartup({ phase: 'loading', completed: 0, total: startupTaskCount });
+            setSplashDeadline(undefined);
             setAttempt((value) => value + 1);
           }}><RotateCcw aria-hidden="true" /></button>}
         </div>

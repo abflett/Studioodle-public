@@ -25,8 +25,14 @@ export function portfolioPaper(ratio: number) {
   return portfolioPapers.reduce((best, paper) => Math.abs(Math.log(ratio / paper.ratio)) < Math.abs(Math.log(ratio / best.ratio)) ? paper : best);
 }
 const illustrationSources = [...pictureChoices, savedStackImage, ...portfolioPapers.flatMap(paper => [paper.artwork, paper.artworkMask, paper.backingMask]).map(artwork => ({ artwork, srcSet: '', sizes: '' }))];
-export const startupTaskCount = 2 + illustrationSources.length;
+export const startupTaskCount = 1 + illustrationSources.length;
 export type EditorModule = typeof import('../ui/EditorPreview');
+
+export function prepareSplashBackdrop() {
+  const image = new Image();
+  image.src = document.documentElement.dataset.theme === 'dark' ? nightBackdrop : beachBackdrop;
+  return image.decode();
+}
 
 export async function prepareStudio(report: (completed: number, total: number) => void): Promise<EditorModule> {
   report(0, startupTaskCount);
@@ -34,8 +40,7 @@ export async function prepareStudio(report: (completed: number, total: number) =
   const finish = () => report(++completed, startupTaskCount);
   const module = import('../ui/EditorPreview').then(editor => { finish(); return editor; });
   // Decode while the splash is visible, so the wordless choices arrive ready.
-  const backdrop = document.documentElement.dataset.theme === 'dark' ? nightBackdrop : beachBackdrop;
-  const illustrations = [...illustrationSources, { artwork: backdrop, srcSet: '', sizes: '' }].map(async artwork => {
+  const illustrations = illustrationSources.map(async artwork => {
     const image = new Image();
     image.sizes = artwork.sizes;
     image.srcset = artwork.srcSet;
