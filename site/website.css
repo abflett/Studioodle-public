@@ -255,8 +255,7 @@ html[data-theme='dark'] .tablet .tablet-dark {
   display:block
 }
 .news-section {
-  border-top:1px solid var(--divider);
-  padding:65px 0 50px
+  padding:clamp(16px,3vw,36px) 0 50px
 }
 .section-heading {
   margin-bottom:45px
