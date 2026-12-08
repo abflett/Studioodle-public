@@ -96,9 +96,16 @@ nav a {
   min-height:660px;
   display:grid;
   grid-template-columns:minmax(0, 0.9fr) minmax(0, 1.35fr);
-  align-items:center;
-  gap:50px;
+  align-content:center;
+  grid-template-areas:"copy tablet" "actions tablet";
+  column-gap:50px;
   padding:60px 0 100px
+}
+.hero-copy {
+  grid-area:copy
+}
+.hero-actions {
+  grid-area:actions
 }
 .eyebrow {
   text-transform:uppercase;
@@ -186,6 +193,8 @@ h1 em {
   color:var(--muted)
 }
 .tablet {
+  grid-area:tablet;
+  align-self:center;
   position:relative;
   padding:clamp(9px,1.5vw,18px);
   border:1px solid #667684;
@@ -212,6 +221,13 @@ h1 em {
   height:auto;
   display:block;
   border-radius:clamp(10px,1.45vw,18px)
+}
+.tablet .tablet-dark,
+html[data-theme='dark'] .tablet .tablet-light {
+  display:none
+}
+html[data-theme='dark'] .tablet .tablet-dark {
+  display:block
 }
 .news-section {
   border-top:1px solid var(--divider);
@@ -297,12 +313,19 @@ footer a {
     height:32px
   }
   .hero {
-    grid-template-columns:1fr;
-    gap:36px;
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-areas:"copy" "tablet" "actions";
+    row-gap:28px;
     padding:30px 0 70px
   }
   .hero-copy {
     max-width:500px
+  }
+  .hero .intro {
+    margin-bottom:0
+  }
+  .download-options {
+    margin-top:0
   }
   .tablet {
     width:calc(100% - 16px);

@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { websiteLinks, news } from '@studioodle-site-content';
 import { applyTheme, readTheme, saveTheme, type ThemePreference } from '../src/ui/theme';
 import './website.css';
-import heroArtwork from '@studioodle-brand-art/site-beach-editor.webp';
+import darkHeroArtwork from '@studioodle-brand-art/site-beach-editor.webp';
+import lightHeroArtwork from '@studioodle-brand-art/site-beach-editor-light.webp';
 import '@fontsource-variable/nunito';
 
 const downloads = [
@@ -46,7 +47,12 @@ export function Website() {
     </header>
     <main id="home">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy"><p className="eyebrow">A little room for imagination</p><h1 id="hero-title">Make a mark.<br />Make it <em>yours.</em></h1><p className="intro">Welcome to Studioodle. Draw, color and play with stickers in your own free drawing studio.</p>
+        <div className="hero-copy"><p className="eyebrow">A little room for imagination</p><h1 id="hero-title">Make a mark.<br />Make it <em>yours.</em></h1><p className="intro">Welcome to Studioodle. Draw, color and play with stickers in your own free drawing studio.</p></div>
+        <div className="tablet">
+          <img className="tablet-light" src={lightHeroArtwork} width={1856} height={1044} alt="A colored beach page in Studioodle’s light-mode editor, with the fill tool selected." />
+          <img className="tablet-dark" src={darkHeroArtwork} width={1856} height={1044} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
+        </div>
+        <div className="hero-actions">
           <div className="download-options"><a className="launch" href="./app/">Launch Studioodle <span aria-hidden="true">&#8599;</span></a>{downloads.map(item => <a className="download" key={item.label} href={item.url}>{item.label}</a>)}</div>
           {websiteLinks.android && <details className="android-install">
             <summary>How to install the Android APK</summary>
@@ -63,9 +69,6 @@ export function Website() {
           </details>}
           <p className="small-note">Free to create. No account needed.<br />Pictures stay in this browser on this device.<br />Open Install &amp; updates in the app for offline use. On iPhone/iPad, use Share, then Add to Home Screen in Safari.</p>
           {!downloads.length && <p className="availability">Prefer an installed app? Downloads and store links are on their way.</p>}
-        </div>
-        <div className="tablet">
-          <img src={heroArtwork} width={1856} height={1044} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
         </div>
       </section>
       <section className="news-section" id="news" aria-labelledby="news-title"><div className="section-heading"><p className="eyebrow">From the studio</p><h2 id="news-title">The latest doodles.</h2></div>{news.map(post => <article key={post.date + post.title}><time dateTime={post.date}>{new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(post.date))}</time><div><h3>{post.title}</h3>{post.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div></article>)}</section>
