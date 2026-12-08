@@ -11,7 +11,7 @@ function drawerShape(b: Box, radius: number) {
 const shadows = [ ['ribbon-to-submenu',1], ['ribbon-to-paper',2], ['ribbon-to-desk',3], ['submenu-to-paper',1], ['submenu-to-desk',2] ] as const;
 /** Small CSS casters clipped to receivers; no artwork rasterization or shadow-driven React renders. */
 export function EditorLayerShadows({ studio, viewKey, drawerVisible, focused }: {
-  studio: RefObject<HTMLElement | null>; viewKey: string; drawerVisible: boolean; focused: boolean;
+  studio: RefObject<HTMLElement | null>; viewKey: string; drawerVisible: 'view' | 'selection' | boolean; focused: boolean;
 }) {
   const overlay = useRef<HTMLDivElement>(null);
   const measure = useLatest(() => {
@@ -22,8 +22,9 @@ export function EditorLayerShadows({ studio, viewKey, drawerVisible, focused }: 
       const b = root.querySelector(selector)?.getBoundingClientRect();
       return b && b.width && b.height ? { x: b.left-bounds.left, y: b.top-bounds.top, width: b.width, height: b.height } : undefined;
     };
-    const ribbon = read('.main-ribbon'), drawer = focused ? undefined : read('.sticker-ribbon');
-    const drawerRadius = parseFloat(getComputedStyle(root.querySelector('.sticker-ribbon') ?? root).borderBottomLeftRadius) || 0;
+    const drawerSelector = '.view-ribbon, .sticker-ribbon:not(.is-focused)';
+    const ribbon = read('.main-ribbon'), drawer = read(drawerSelector);
+    const drawerRadius = parseFloat(getComputedStyle(root.querySelector(drawerSelector) ?? root).borderBottomLeftRadius) || 0;
     const drawerPath = drawer ? drawerShape(drawer, drawerRadius) : '';
     const paper = focused ? undefined : read('.canvas-host');
     const full = rectangle({x:0,y:0,width:bounds.width,height:bounds.height});
@@ -51,7 +52,7 @@ export function EditorLayerShadows({ studio, viewKey, drawerVisible, focused }: 
     if (!root) return;
     const observer = new ResizeObserver(() => measure.current());
     observer.observe(root);
-    for (const element of root.querySelectorAll('.main-ribbon, .sticker-ribbon, .canvas-host')) observer.observe(element);
+    for (const element of root.querySelectorAll('.main-ribbon, .view-ribbon, .sticker-ribbon, .canvas-host')) observer.observe(element);
     return () => observer.disconnect();
   }, [studio,measure,drawerVisible]);
   return <div ref={overlay} className="editor-layer-shadows" aria-hidden="true">

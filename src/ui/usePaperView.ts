@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 type View = { x: number; y: number; width: number; height: number; zoom: number };
+export const maximumPaperZoom = 12;
 function constrain(view: View, paper: { width: number; height: number }): View {
   const visibleX = Math.min(64, view.width / 2, paper.width * view.zoom);
   const visibleY = Math.min(64, view.height / 2, paper.height * view.zoom);
@@ -122,7 +123,7 @@ export function usePaperView(paper: { width: number; height: number }, requested
     if (!element) return requestedZoom ?? baseline;
     const box = element.getBoundingClientRect();
     const fitted = Math.min(start.width / paper.width, start.height / paper.height);
-    const nextZoom = Math.max(fitted * baseline, Math.min(fitted * baseline * 8, start.zoom * scale));
+    const nextZoom = Math.max(fitted * baseline, Math.min(fitted * baseline * maximumPaperZoom, start.zoom * scale));
     const next = constrain({ ...start, zoom: nextZoom,
       x: center.x - box.left - (anchor.x - box.left - start.x) / start.zoom * nextZoom,
       y: center.y - box.top - (anchor.y - box.top - start.y) / start.zoom * nextZoom,

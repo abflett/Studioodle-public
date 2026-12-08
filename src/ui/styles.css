@@ -516,10 +516,10 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .art-studio { --studio-image-height: max(calc(100dvh + 16px), calc((100vw + 16px) * 2 / 3)); background-image: var(--scene-tint), var(--scene-art); background-size: cover, auto var(--studio-image-height); background-position: center, center calc(50% - 8px); background-repeat: no-repeat; background-attachment: fixed; }
 .art-studio .art-canvas:not(.focus-mode) { background: var(--canvas-tint); }
 /* Both surfaces sample the viewport; avoid transformed ancestors on the drawer. */
-.art-studio :is(.main-ribbon, .sticker-ribbon) { background-image: var(--scene-tint), var(--scene-art); background-size: cover, auto var(--studio-image-height); background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+.art-studio :is(.main-ribbon, .sticker-ribbon, .view-ribbon) { background-image: var(--scene-tint), var(--scene-art); background-size: cover, auto var(--studio-image-height); background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
 /* Main ribbon stays still; lower layers sample slightly farther upward. */
 .art-studio .main-ribbon { background-position: center; }
-.art-studio .sticker-ribbon { background-position: center, center calc(50% - 4px); }
+.art-studio :is(.sticker-ribbon, .view-ribbon) { background-position: center, center calc(50% - 4px); }
 /* Staggered paper choices above a loose collection of saved pictures. */
 .selection-screen { padding-top: max(84px, calc(env(safe-area-inset-top) + 72px)); padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 .selection-screen .selection { --object-height: min(clamp(160px, 30vw, 300px), calc((100dvh - 340px) / 2)); --saved-picture-height: var(--object-height); width: min(820px, 100%); grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 20px; }
@@ -1022,6 +1022,10 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .ribbon-shell .main-ribbon { flex-wrap: nowrap; gap: 4px; }
 .ribbon-shell .main-ribbon .ribbon-group { display: contents; }
 .ribbon-shell .main-ribbon button { flex: 0 1 52px; min-width: 0; max-width: 52px; padding-inline: 4px; }
+.ribbon-shell .view-ribbon { position: absolute; inset: 100% 0 auto; display: flex; flex-wrap: nowrap; gap: 4px; padding: 4px max(4px, env(safe-area-inset-right)) 4px max(4px, env(safe-area-inset-left)); box-shadow: none; }
+.ribbon-shell .view-ribbon button { flex: 0 0 44px; min-width: 44px; height: 44px; padding: 6px; }
+.ribbon-shell :is(.view-ribbon, .main-ribbon) button:disabled { opacity: .4; }
+.ribbon-shell[data-view-open] .sticker-ribbon.is-focused { top: calc(100% + 60px); }
 .ribbon-shell .sticker-ribbon { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); width: min(648px, calc(100% - 20px)); flex-wrap: nowrap; gap: 6px; }
 .ribbon-shell .sticker-ribbon .sticker-adjustment,
 .ribbon-shell .sticker-ribbon .sticker-adjustment > div { display: contents; }

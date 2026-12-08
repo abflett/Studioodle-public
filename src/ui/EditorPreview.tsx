@@ -19,10 +19,10 @@ import { emptyCustomColors, resolveColor, slotColor, usablePaletteColor } from '
 import { stickerCategories } from './stickerCatalog';
 import { closeOnBackdrop } from './dialog';
 import { paperSize } from '../editor/document';
-import { usePaperView } from './usePaperView';
+import { maximumPaperZoom, usePaperView } from './usePaperView';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Undo2, House, Shapes, Palette, Brush, PaintBucket, X, Eraser, MousePointer2, Move, ZoomIn, Save } from 'lucide-react';
+import { Undo2, House, Shapes, Palette, Brush, PaintBucket, X, Eraser, MousePointer2, Move, ZoomIn, ZoomOut, Maximize, View, Save } from 'lucide-react';
 import { EditorLayerShadows } from './EditorLayerShadows';
 import { EditorCanvas } from './EditorCanvas';
 import { createEditorBridge } from '../editor/bridge';
@@ -33,9 +33,25 @@ import { initialDrawingSettings } from '../editor/setup';
 import { prepareStickers } from '../editor/vectorStickers';
 
 type Picker = 'stickers' | 'colors' | 'brush';
+const wideRibbonQuery = '(min-width: 560px)';
+const zoomSteps = [1, 1.5, 2, 3, 4, 6, 8, maximumPaperZoom];
+
 export default function EditorPreview({ setup, onBack, settings }: { setup: EditorSetup; onBack: () => void; settings: AppSettings }) {
   const studio = useRef<HTMLElement>(null);
-  useCameraRibbon(studio, settings.cameraAwareRibbon !== false);
+  const [wideRibbon, setWideRibbon] = useState(() => matchMedia(wideRibbonQuery).matches);
+  const [viewOpen, setViewOpen] = useState(false);
+  const viewToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const wide = matchMedia(wideRibbonQuery);
+    const update = () => {
+      setWideRibbon(wide.matches);
+      if (wide.matches) setViewOpen(false);
+    };
+    update();
+    wide.addEventListener('change', update);
+    return () => wide.removeEventListener('change', update);
+  }, []);
+  useCameraRibbon(studio, settings.cameraAwareRibbon !== false, wideRibbon);
   const [bridge] = useState(createEditorBridge);
   const [inputError,setInputError]=useState<string>();
   useEffect(()=>bridge.onError(setInputError),[bridge]);
@@ -43,6 +59,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const [customColors, setCustomColors] = useState(() => setup.document?.customColors ?? emptyCustomColors());
   useEffect(() => bridge.onPalette((colors, active) => { setCustomColors([...colors]); setColor(active); }), [bridge]);
   const [tool, setTool] = useState<EditorTool>(() => initialDrawingSettings(setup).tool);
+  const previousTool = useRef<EditorTool>('bucket');
   const cursorStyle = useToolCursorStyle(tool, resolveColor(usablePaletteColor(color, customColors), customColors));
   const [focused, setFocused] = useState<string>();
   useEffect(() => bridge.onFocus(setFocused), [bridge]);
@@ -94,6 +111,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const [focusZoom, setFocusZoom] = useState(1);
   const beforeFocus = useRef<{ zoom: number | null; view: ReturnType<typeof captureView> } | undefined>(undefined);
   const finishSelection = () => {
+    setViewOpen(false);
     if (focused) {
       bridge.send({ type: 'exit-focus' });
       const previous = beforeFocus.current;
@@ -101,7 +119,14 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
       beforeFocus.current = undefined;
     } else chooseTool('bucket');
   };
-  const chooseTool = (value: EditorTool) => { if (focused && value === 'select') return; setTool(value); bridge.send({ type: 'set-tool', tool: value }); };
+  const chooseTool = (value: EditorTool) => {
+    if (focused && value === 'select') return;
+    if (value !== 'pan') setViewOpen(false);
+    if (value === 'pan' && tool !== 'pan') previousTool.current = tool;
+    setTool(value);
+    bridge.send({ type: 'set-tool', tool: value });
+  };
+  const togglePan = () => chooseTool(tool === 'pan' ? previousTool.current : 'pan');
   const toggleSelect = () => {
     if (tool === 'select') chooseTool('bucket');
     else chooseTool('select');
@@ -115,32 +140,40 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
       return () => { restoreView(previous.view); setZoom(previous.zoom); };
     },
   });
-  const cycleZoom = () => {
-    const baseline = focused ? focusZoom : 1;
-    const next = [1, 1.5, 2, 3, 4, 8].map(level => level * baseline).find(level => level > (requestedZoom ?? baseline) + .001) ?? baseline;
-    setZoom(!focused && next === 1 ? null : next);
-  };
-  const touchGestures = { viewport, captureView, transformView, baseline: focused ? focusZoom : 1,
+  const baseline = focused ? focusZoom : 1;
+  const level = (requestedZoom ?? baseline) / baseline;
+  const closer = zoomSteps.find(step => step > level + .001);
+  const farther = zoomSteps.filter(step => step < level - .001).at(-1);
+  const touchGestures = { viewport, captureView, transformView, baseline,
     setZoom: (value: number) => setZoom(value), cancelInput: () => bridge.send({ type: 'cancel-input' }) };
   useCanvasGestures(touchGestures);
   const selectBrush = () => { chooseTool('brush'); if (settings.advancedPainting) setPicker('brush'); else { setBrushOptions(defaultBrush); bridge.send({ type: 'set-brush', options: defaultBrush }); } };
   const selectFill = () => chooseTool('bucket');
-  const openStickers = () => { if (!focused) { setCategoryId(null); setPicker('stickers'); } };
-  const stepZoom = (factor: number) => {
-    const view = captureView(), box = viewport.current?.getBoundingClientRect();
-    if (!view || !box) return;
-    const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    setZoom(transformView(view, center, center, factor, focused ? focusZoom : 1));
-  };
+  const openStickers = () => { if (!focused) { setViewOpen(false); setCategoryId(null); setPicker('stickers'); } };
+  const openColors = () => { setViewOpen(false); setPicker('colors'); };
   const focusSelection = () => {
     if (!selected) return;
     if (!focused) beforeFocus.current = { zoom: requestedZoom, view: captureView() };
     bridge.send({ type: 'focus-selection', onFocus: bounds => { const fitted = focus(bounds, 72); setFocusZoom(fitted); setZoom(fitted); } });
   };
   const resetZoom = () => { if (focused) focusSelection(); else { fitPage(); setZoom(null); } };
+  const zoomTo = (step: number | undefined) => {
+    if (step === undefined) return;
+    if (step === 1) { resetZoom(); return; }
+    const view = captureView(), box = viewport.current?.getBoundingClientRect();
+    if (!view || !box) return;
+    const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    setZoom(transformView(view, center, center, step / level, baseline));
+  };
+  const closeView = () => {
+    if (!viewOpen) return;
+    setViewOpen(false);
+    viewToggle.current?.focus();
+  };
   useEditorShortcuts({
     b: selectBrush, g: selectFill, e: () => chooseTool('erase'), v: () => chooseTool('select'), h: () => chooseTool('pan'),
-    s: openStickers, c: () => setPicker('colors'), z: cycleZoom, '+': () => stepZoom(1.25), '=': () => stepZoom(1.25), '-': () => stepZoom(.8), '0': resetZoom,
+    s: openStickers, c: openColors, z: () => zoomTo(closer ?? 1), '+': () => zoomTo(closer), '=': () => zoomTo(closer), '-': () => zoomTo(farther), '0': resetZoom,
+    ...(viewOpen ? { escape: closeView } : {}),
     'mod+z': () => bridge.send({ type: 'undo' }), backspace: () => bridge.send({ type: 'undo' }), 'mod+s': save,
     'mod+d': () => { if (selected && !focused) bridge.send({ type: 'duplicate-selection' }); },
     delete: () => { if (selected && !focused) bridge.send({ type: 'delete-selection' }); },
@@ -154,7 +187,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
     handler(event);
   };
   const gestureHandlers = {
-    onPointerDownCapture: routeGesture(singleHandlers.onPointerDownCapture),
+    onPointerDownCapture: routeGesture(event => { if (tool !== 'pan') setViewOpen(false); singleHandlers.onPointerDownCapture(event); }),
     onPointerMoveCapture: routeGesture(singleHandlers.onPointerMoveCapture),
     onPointerUpCapture: routeGesture(singleHandlers.onPointerUpCapture),
     onPointerCancel: routeGesture(singleHandlers.onPointerCancel),
@@ -168,15 +201,22 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
     if (!picker && modal.open) modal.close();
     return () => { if (modal.open) modal.close(); };
   }, [picker]);
+  const viewTools = <>
+    <button title="Move the page (H)" aria-keyshortcuts="H" aria-label="Move the page" aria-pressed={tool === 'pan'} onClick={togglePan}><Move aria-hidden="true" /></button>
+    <button title="Zoom out (-)" aria-keyshortcuts="-" aria-label="Zoom out" disabled={farther === undefined} onClick={() => zoomTo(farther)}><ZoomOut aria-hidden="true" /></button>
+    <button title="Zoom in (+)" aria-keyshortcuts="+ =" aria-label="Zoom in" disabled={closer === undefined} onClick={() => zoomTo(closer)}><ZoomIn aria-hidden="true" /></button>
+    <button title={focused ? 'Fit the sticker (0)' : 'Fit the page (0)'} aria-keyshortcuts="0" aria-label={focused ? 'Fit the sticker' : 'Fit the page'} onClick={resetZoom}><Maximize aria-hidden="true" /></button>
+  </>;
+  const drawerOpen = !wideRibbon && viewOpen;
+  const selectionToolsVisible = !!focused || (!drawerOpen && tool === 'select' && !!selected);
   return <main ref={studio} className="art-studio" aria-label={setup.title}>
-    <div className="ribbon-shell" id="editor-ribbon">
+    <div className="ribbon-shell" id="editor-ribbon" data-view-open={drawerOpen || undefined}>
     <header className="art-ribbon main-ribbon" aria-label="Art tools">
       <div className="ribbon-group" role="group" aria-label="Home">
         <button title="Home" aria-label="Go home" onClick={goHome}><House aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="View and selection">
-        <button title="Move the page (H)" aria-keyshortcuts="H" aria-label="Move the page" aria-pressed={tool === 'pan'} onClick={() => chooseTool('pan')}><Move aria-hidden="true" /></button>
-        <button title="Zoom (Z; + / -; 0 to fit)" aria-label={`Zoom ${requestedZoom ?? 1} times fitted page, next zoom level`} onClick={cycleZoom}><ZoomIn aria-hidden="true" /></button>
+        {wideRibbon ? viewTools : <button ref={viewToggle} title="View controls" aria-label="View controls" aria-pressed={tool === 'pan' || drawerOpen} aria-expanded={drawerOpen} aria-controls={drawerOpen ? 'editor-view-tools' : undefined} onClick={() => setViewOpen(!viewOpen)}><View aria-hidden="true" /></button>}
         <button title={focused ? 'Exit focus to select stickers' : 'Select and move stickers (V)'} aria-keyshortcuts="V" aria-label="Select and move stickers" aria-pressed={tool === 'select'} disabled={!!focused} onClick={toggleSelect}><MousePointer2 aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="Drawing tools">
@@ -184,13 +224,14 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
         <button title="Brush (B)" aria-keyshortcuts="B" aria-label="Brush" aria-pressed={tool === 'brush'} onClick={selectBrush} aria-haspopup={settings.advancedPainting ? 'dialog' : undefined}><Brush aria-hidden="true" /></button>
         <button title="Fill (G)" aria-keyshortcuts="G" aria-label="Fill" aria-pressed={tool === 'bucket'} onClick={selectFill}><PaintBucket aria-hidden="true" /></button>
         <button title={focused ? "Finish focus to add stickers" : "Stickers (S)"} aria-label="Stickers" disabled={!!focused} onClick={openStickers} aria-haspopup="dialog"><Shapes aria-hidden="true" /></button>
-        <button title="Colors (C)" aria-keyshortcuts="C" aria-label="Colors" onClick={() => setPicker('colors')} aria-haspopup="dialog"><Palette aria-hidden="true" /><span className="ribbon-color-dot" aria-hidden="true" style={{ background: `#${resolveColor(usablePaletteColor(color, customColors), customColors).toString(16).padStart(6, '0')}` }} /></button>
+        <button title="Colors (C)" aria-keyshortcuts="C" aria-label="Colors" onClick={openColors} aria-haspopup="dialog"><Palette aria-hidden="true" /><span className="ribbon-color-dot" aria-hidden="true" style={{ background: `#${resolveColor(usablePaletteColor(color, customColors), customColors).toString(16).padStart(6, '0')}` }} /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="History">
         <button title="Undo (Ctrl/Cmd+Z or Backspace)" aria-keyshortcuts="Control+Z Meta+Z Backspace" aria-label="Undo" onClick={() => bridge.send({ type: 'undo' })}><Undo2 aria-hidden="true" /></button>
       </div>
     </header>
-      {((tool === 'select' && selected) || focused) && <StickerSelectionToolbar bridge={bridge} focused={!!focused} order={selectionOrder} drawerRef={selectionDrawer} onFocus={focusSelection} onFinish={finishSelection} />}
+      {drawerOpen && <div className="art-ribbon view-ribbon" id="editor-view-tools" role="group" aria-label="Page view">{viewTools}</div>}
+      {selectionToolsVisible && <StickerSelectionToolbar bridge={bridge} focused={!!focused} order={selectionOrder} drawerRef={selectionDrawer} onFocus={focusSelection} onFinish={finishSelection} />}
     </div>
     <section className={`art-canvas ${tool === 'pan' ? 'pan-mode' : ''} ${focused ? 'focus-mode' : ''}`} ref={viewport} style={cursorStyle} aria-label="Drawing canvas" tabIndex={0} {...gestureHandlers}>
       <PrecisionFillFeedback aim={precisionFill.aim} magnified={precisionFill.magnified} releasedAim={precisionFill.releasedAim} />
@@ -198,7 +239,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
         <EditorCanvas focused={!!focused} bridge={bridge} setup={setup} zoom={zoom} offsetX={position.x} offsetY={position.y} />
       </div>
     </section>
-    <EditorLayerShadows studio={studio} viewKey={`${position.x},${position.y},${zoom}`} drawerVisible={!!((tool === 'select' && selected) || focused)} focused={!!focused} />
+    <EditorLayerShadows studio={studio} viewKey={`${position.x},${position.y},${zoom}`} drawerVisible={drawerOpen ? 'view' : selectionToolsVisible && 'selection'} focused={!!focused} />
     {inputError && <div className="save-notice" role="alert"><span>{inputError}</span><button className="icon-button" aria-label="Save picture after paint error" onClick={() => { setInputError(undefined); save(); }}><Save aria-hidden="true" /></button><button className="icon-button" aria-label="Dismiss paint error" onClick={()=>setInputError(undefined)}><X /></button></div>}
     {saveStatus !== 'idle' && <div className="save-notice" role="status"><span>{saveStatus === 'saved' ? 'Saved to Your pictures' : 'Could not save. Device storage may be full or unavailable.'}</span><button className="icon-button" aria-label="Dismiss save message" onClick={dismissSaveStatus}><X /></button></div>}
     <dialog className={`setup-dialog art-dialog ${picker === 'stickers' ? 'sticker-dialog' : ''} ${picker === 'brush' ? 'brush-dialog' : ''} ${picker === 'colors' ? 'palette-dialog' : ''}`} ref={dialog} onCancel={closePicker} onClick={(event) => closeOnBackdrop(event, closePicker)} onAuxClick={(event) => { if (event.button === 2) closeOnBackdrop(event, closePicker); }} aria-labelledby="art-picker-title">

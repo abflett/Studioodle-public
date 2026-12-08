@@ -17,7 +17,7 @@ export function cameraSafeInsets(raw: DisplayGeometry) {
 }
 
 /** Native physical pixels become CSS pixels using the actual WebView width. */
-export function cameraRibbonLayout(raw: DisplayGeometry, width: number, height: number, buttonHeight: number) {
+export function cameraRibbonLayout(raw: DisplayGeometry, width: number, height: number, buttonHeight: number, buttonCount: number) {
   const scale = width / raw.width;
   if (!Number.isFinite(scale) || scale <= 0 || Math.abs(raw.height * scale - height) > 3) return null;
   const rects = raw.rects.map(r => ({ left: r.left * scale, right: r.right * scale, top: r.top * scale, bottom: r.bottom * scale }));
@@ -30,7 +30,7 @@ export function cameraRibbonLayout(raw: DisplayGeometry, width: number, height: 
   if (!rects.length || !intervals.length) return null;
   // Assign each next tool to the interval with the most room per button.
   const counts = intervals.map(() => 0);
-  for (let n = 0; n < 10; n++) {
+  for (let n = 0; n < buttonCount; n++) {
     let best = 0;
     intervals.forEach(([left, right], i) => { if ((right! - left!) / (counts[i]! + 1) > (intervals[best]![1]! - intervals[best]![0]!) / (counts[best]! + 1)) best = i; });
     counts[best] = counts[best]! + 1;
@@ -44,10 +44,10 @@ export function cameraRibbonLayout(raw: DisplayGeometry, width: number, height: 
     const start = left! > 4 ? left! : right! < width - 4 ? right! - slot * count : left! + (right! - left! - slot * count) / 2;
     for (let n = 0; n < count; n++) buttons.push({ left: start + slot * n + 1, width: slot - 2 });
   });
-  return buttons.length === 10 && buttons.every(b => b.width >= 28) ? buttons : null;
+  return buttons.length === buttonCount && buttons.every(b => b.width >= 28) ? buttons : null;
 }
 
-export function useCameraRibbon(studio: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useCameraRibbon(studio: RefObject<HTMLElement | null>, enabled: boolean, expandedView?: boolean) {
   useLayoutEffect(() => {
     const ribbon = studio.current?.querySelector<HTMLElement>('.main-ribbon');
     if (!ribbon) return;
@@ -67,7 +67,7 @@ export function useCameraRibbon(studio: RefObject<HTMLElement | null>, enabled: 
       if (scale <= 0 || Math.abs(raw.height * scale - innerHeight) > 3) return;
       const safe = cameraSafeInsets(raw);
       for (const edge of ['top', 'left', 'right'] as const) ribbon.style.setProperty(`--camera-safe-${edge}`, `${Math.max(0, safe[edge] * scale)}px`);
-      const layout = enabled ? cameraRibbonLayout(raw, innerWidth, innerHeight, buttons[0]?.getBoundingClientRect().height ?? 44) : null;
+      const layout = enabled ? cameraRibbonLayout(raw, innerWidth, innerHeight, buttons[0]?.getBoundingClientRect().height ?? 44, buttons.length) : null;
       if (!layout) return;
       ribbon.dataset.cameraFit = 'true';
       buttons.forEach((b, i) => { b.style.left = `${layout[i]!.left}px`; b.style.width = `${layout[i]!.width}px`; });
@@ -78,5 +78,5 @@ export function useCameraRibbon(studio: RefObject<HTMLElement | null>, enabled: 
     window.addEventListener('resize', refresh);
     window.addEventListener('studioodle-display-change', refresh);
     return () => { reset(); clearInsets(); window.removeEventListener('resize', refresh); window.removeEventListener('studioodle-display-change', refresh); };
-  }, [studio, enabled]);
+  }, [studio, enabled, expandedView]);
 }
