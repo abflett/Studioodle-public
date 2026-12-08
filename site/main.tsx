@@ -2,7 +2,7 @@ import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
 import { websiteLinks, news } from '@studioodle-site-content';
 import './website.css';
-import heroArtwork from '@studioodle-brand-art/site-illustration.svg';
+import heroArtwork from '@studioodle-brand-art/site-beach-editor.webp';
 import '@fontsource-variable/nunito';
 
 const downloads = [
@@ -22,7 +22,9 @@ export function Website() {
           <p className="small-note">Free to create. No account needed.<br />Pictures stay in this browser on this device.<br />Open Install &amp; updates in the app for offline use. On iPhone/iPad, use Share, then Add to Home Screen in Safari.</p>
           {!downloads.length && <p className="availability">Prefer an installed app? Downloads and store links are on their way.</p>}
         </div>
-        <div className="artwork" role="img" aria-label="A playful doodle of a flower, sunshine and colorful pencil marks on paper"><span className="tape" /><img src={heroArtwork} alt="" /><span className="paper-caption">A blank page. Endless possibilities.</span></div>
+        <div className="artwork">
+          <img src={heroArtwork} width={1664} height={1008} alt="A colored beach page in Studioodle’s dark-mode editor, with the fill tool selected." />
+        </div>
       </section>
       <section className="news-section" id="news" aria-labelledby="news-title"><div className="section-heading"><p className="eyebrow">From the studio</p><h2 id="news-title">The latest doodles.</h2></div>{news.map(post => <article key={post.date + post.title}><time dateTime={post.date}>{new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(post.date))}</time><div><h3>{post.title}</h3>{post.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div></article>)}</section>
       {websiteLinks.donate && <aside className="support"><h2>Keep the creativity going.</h2><p>If Studioodle brightens your day, you can help support its development and hosting.</p><a className="download" href={websiteLinks.donate}>Support Studioodle</a></aside>}
