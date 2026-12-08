@@ -122,7 +122,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const chooseTool = (value: EditorTool) => {
     if (focused && value === 'select') return;
     if (value !== 'pan') setViewOpen(false);
-    if (value === 'pan' && tool !== 'pan') previousTool.current = tool;
+    if (value === 'pan' && tool !== 'pan') previousTool.current = tool === 'select' ? 'bucket' : tool;
     setTool(value);
     bridge.send({ type: 'set-tool', tool: value });
   };
@@ -156,12 +156,17 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
     if (!focused) beforeFocus.current = { zoom: requestedZoom, view: captureView() };
     bridge.send({ type: 'focus-selection', onFocus: bounds => { const fitted = focus(bounds, 72); setFocusZoom(fitted); setZoom(fitted); } });
   };
-  const resetZoom = () => { if (focused) focusSelection(); else { fitPage(); setZoom(null); } };
+  const leaveSelectionForView = () => { if (tool === 'select') chooseTool('bucket'); };
+  const resetZoom = () => {
+    leaveSelectionForView();
+    if (focused) focusSelection(); else { fitPage(); setZoom(null); }
+  };
   const zoomTo = (step: number | undefined) => {
     if (step === undefined) return;
     if (step === 1) { resetZoom(); return; }
     const view = captureView(), box = viewport.current?.getBoundingClientRect();
     if (!view || !box) return;
+    leaveSelectionForView();
     const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     setZoom(transformView(view, center, center, step / level, baseline));
   };
@@ -169,6 +174,10 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
     if (!viewOpen) return;
     setViewOpen(false);
     viewToggle.current?.focus();
+  };
+  const toggleView = () => {
+    if (!viewOpen) leaveSelectionForView();
+    setViewOpen(!viewOpen);
   };
   useEditorShortcuts({
     b: selectBrush, g: selectFill, e: () => chooseTool('erase'), v: () => chooseTool('select'), h: () => chooseTool('pan'),
@@ -216,7 +225,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
         <button title="Home" aria-label="Go home" onClick={goHome}><House aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="View and selection">
-        {wideRibbon ? viewTools : <button ref={viewToggle} title="View controls" aria-label="View controls" aria-pressed={tool === 'pan' || drawerOpen} aria-expanded={drawerOpen} aria-controls={drawerOpen ? 'editor-view-tools' : undefined} onClick={() => setViewOpen(!viewOpen)}><Camera aria-hidden="true" /></button>}
+        {wideRibbon ? viewTools : <button ref={viewToggle} title="View controls" aria-label="View controls" aria-pressed={tool === 'pan' || drawerOpen} aria-expanded={drawerOpen} aria-controls={drawerOpen ? 'editor-view-tools' : undefined} onClick={toggleView}><Camera aria-hidden="true" /></button>}
         <button title={focused ? 'Exit focus to select stickers' : 'Select and move stickers (V)'} aria-keyshortcuts="V" aria-label="Select and move stickers" aria-pressed={tool === 'select'} disabled={!!focused} onClick={toggleSelect}><MousePointer2 aria-hidden="true" /></button>
       </div>
       <div className="ribbon-group" role="group" aria-label="Drawing tools">
