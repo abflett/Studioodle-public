@@ -8,6 +8,7 @@ import type { EditorSetup } from '../editor/setup';
 import { Brand } from './Brand';
 import { useAndroidDisplay } from './useAndroidDisplay';
 import { SelectionScreen } from './SelectionScreen';
+import { SplashProgress } from './SplashProgress';
 import { readSettings, saveSettings } from './settings';
 import { suspendAppMouse, useAppMouse } from './appMouse';
 import { closeDesktop, isDesktop } from '../platform/desktop';
@@ -17,8 +18,11 @@ import type { ThemePreference } from './theme';
 
 type StartupState =
   | { phase: 'loading'; completed: number; total: number }
+  | { phase: 'countdown'; deadline: number; duration: number }
   | { phase: 'ready'; module: EditorModule }
   | { phase: 'error' };
+
+const minimumSplashDuration = 2000;
 
 export function App() {
   const saveError = useSyncExternalStore(pictureSaves.subscribe, pictureSaves.hasErrors);
@@ -54,16 +58,22 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    const startedAt = performance.now();
+    const deadline = performance.now() + minimumSplashDuration;
     let readyTimer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       void prepareStudio((completed, total) => {
         if (active) setStartup({ phase: 'loading', completed, total });
       }).then((module) => {
         if (!active) return;
+        const duration = deadline - performance.now();
+        if (duration <= 0) {
+          setStartup({ phase: 'ready', module });
+          return;
+        }
+        setStartup({ phase: 'countdown', deadline, duration });
         readyTimer = setTimeout(() => {
           if (active) setStartup({ phase: 'ready', module });
-        }, Math.max(0, 2000 - (performance.now() - startedAt)));
+        }, Math.ceil(duration));
       }).catch(() => {
         if (active) {
           setStartup({ phase: 'error' });
@@ -80,8 +90,8 @@ export function App() {
       <main className="splash" aria-label="Studioodle">
         <div className="splash-panel">
           <Brand />
-          <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : 'Getting your studio ready.'}</span>
-          {!failed && <div className="splash-progress">{startup.completed < startup.total && <progress aria-label="Preparing Studioodle" max={startup.total} value={startup.completed} />}</div>}
+          <span className="sr-only" role="status">{failed ? 'Unable to load. Check your connection and try again.' : startup.phase === 'countdown' ? 'Studioodle is ready and will open shortly.' : 'Getting your studio ready.'}</span>
+          {!failed && <SplashProgress {...startup} />}
           <p className="splash-credit">Designed by Adam Flett</p>
           {failed && <button className="icon-button" aria-label="Try loading again" onClick={() => {
             setStartup({ phase: 'loading', completed: 0, total: startupTaskCount });
