@@ -6,7 +6,7 @@ import type { PictureSummary } from '../editor/pictureSummary';
 import { exportDimensions } from '../editor/exportResolution';
 import type { ExportedRevision } from '../platform/indexedPictureRepository';
 
-const partLimit = 24 * 1024 * 1024;
+const partLimit = 256 * 1024 * 1024;
 const partEntries = 250;
 
 export async function writeGalleryArchive(

@@ -10,7 +10,7 @@ type UpdateState = {
   updateReady: boolean;
 };
 const pageVersion = typeof document === 'undefined' ? packageVersion : document.querySelector<HTMLMetaElement>('meta[name="studioodle-version"]')?.content ?? packageVersion;
-let state: UpdateState = { phase: import.meta.env.DEV ? 'preview' : 'checking', message: import.meta.env.DEV ? 'Offline downloads are disabled in this development preview.' : 'Checking for updates...', completed: 0, total: 0, updateReady: false };
+let state: UpdateState = { phase: import.meta.env.DEV ? 'preview' : 'checking', message: import.meta.env.DEV ? 'Offline play and automatic updates are available on the published site.' : 'Checking for updates...', completed: 0, total: 0, updateReady: false };
 const listeners = new Set<() => void>();
 let started = false, homeReady = false, applying = false, reloadRequested = false;
 export const webUpdateSnapshot = () => state;
@@ -59,7 +59,7 @@ async function readActive() {
   if (difference < 0 || registration?.installing) return;
   update({ phase: 'ready', updateReady: difference > 0, message: difference > 0
     ? 'Update downloaded. It will apply automatically when you return home and close any open panel.'
-    : 'Ready for offline use. Export important pictures as backups.' });
+    : 'Ready for offline use on this device.' });
 }
 
 export async function checkWebUpdates() {

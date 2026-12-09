@@ -32,6 +32,7 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const multipart = !!batch && (batch.part > 1 || !!part && part.records.length < batch.pictures.length);
   const controller = useRef<AbortController>(undefined);
   const releaseDownload = useRef<(() => void)>(undefined);
   useEffect(() => {
@@ -108,7 +109,7 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
   };
   const download = async () => {
     if (!part || !batch) return;
-    const name = `${batch.name}${batch.part > 1 || part.records.length < batch.pictures.length ? ` - part ${batch.part}` : ''}.zip`;
+    const name = `${batch.name}${multipart ? ` - part ${batch.part}` : ''}.zip`;
     setError('');
     try {
       if (isNative) {
@@ -144,8 +145,9 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
       }}>{resolutions.map(value => <option key={value} value={value}>{value} DPI</option>)}</select></label>
     </div>}
     {progress && <div role="status">Preparing {progress.done} of {progress.total} pictures <progress value={progress.done} max={progress.total} /></div>}
+    {multipart && batch && part && <p role="status">Part {batch.part} ready. {batch.offset + part.records.length} of {batch.pictures.length} pictures prepared.</p>}
     {progress ? <button className="go-button gallery-secondary" onClick={() => controller.current?.abort()}>Cancel export</button> : part ? <div className="gallery-export-actions">
-      <button className="go-button" disabled={busy} onClick={() => void download()}><Download aria-hidden="true" />Download ZIP{batch && (batch.part > 1 || part.records.length < batch.pictures.length) ? ` part ${batch.part}` : ''}</button>
+      <button className="go-button" disabled={busy} onClick={() => void download()}><Download aria-hidden="true" />{isNative ? 'Save ZIP' : 'Download ZIP'}{multipart && batch && ` part ${batch.part}`}</button>
       {downloaded && <button className="go-button gallery-secondary" disabled={busy} onClick={() => void confirmPart()}>I saved this ZIP</button>}
     </div> : <button className="go-button" disabled={busy || !ledger || (!batch && selected.length === 0)} onClick={() => void generate()}>
       <Download aria-hidden="true" />
