@@ -648,8 +648,11 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .gallery-export-options label { display: grid; gap: 6px; }
 .gallery-export-options select { width: 100%; min-height: 44px; padding: 4px 8px; border: 1px solid var(--button-border); border-radius: 10px; color: var(--text); background: var(--page); font: inherit; }
 .gallery-export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.gallery-export-actions [aria-pressed='true'], .gallery-export .primary { background: var(--action); color: var(--action-text); }
+.gallery-export .go-button, .gallery-export-actions .go-button { justify-content: center; min-height: 44px; padding: 8px 14px; gap: 8px; border-radius: 14px; font-size: 15px; }
+.gallery-export .go-button svg, .gallery-export-actions .go-button svg { width: 18px; height: 18px; flex: none; }
+.gallery-export .gallery-secondary, .gallery-export-actions [aria-pressed='false'] { border: 1px solid var(--button-border); background: var(--ribbon-well); color: var(--text); }
 .gallery-export-cleanup { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.gallery-export-cleanup > button { justify-self: start; }
 .export-formats { display: grid; gap: 12px; }
 .export-option { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--ribbon-well); }
 .export-format-button { display: grid; grid-template-columns: 42px minmax(0, 1fr) 22px; align-items: center; gap: 14px; width: 100%; padding: 16px; border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Image, Shapes, FileText } from 'lucide-react';
+import { Download, Image, Images, Shapes, FileText } from 'lucide-react';
 import { defaultExportDpi, exportDimensions } from '../editor/exportResolution';
 import type { EditorSetup } from '../editor/setup';
 import { exportPicture } from '../app/pictureOutput';
@@ -38,8 +38,8 @@ export function ExportPictureDialog({ picture, onClose, gallery }: {
     <div className="wizard export-layout" aria-busy={busy}>
       <DialogHeader id="export-title" title={gallery ? 'Export pictures' : 'Export your picture'} onClose={close} closeLabel="Close export" />
       {gallery && <div className="gallery-export-actions" aria-label="Export scope" role="group">
-        <button aria-pressed={!bulk} disabled={busy || !gallery.pictures.some(item => item.id === picture.id)} onClick={() => setBulk(false)}>This picture</button>
-        <button aria-pressed={bulk} disabled={busy} onClick={() => setBulk(true)}>Gallery</button>
+        <button className="go-button" aria-pressed={!bulk} disabled={busy || !gallery.pictures.some(item => item.id === picture.id)} onClick={() => setBulk(false)}><Image aria-hidden="true" />This picture</button>
+        <button className="go-button" aria-pressed={bulk} disabled={busy} onClick={() => setBulk(true)}><Images aria-hidden="true" />Gallery</button>
       </div>}
       {bulk && gallery && <GalleryExport pictures={gallery.pictures} onBusy={setBusy} onRemoved={gallery.onRemoved} />}
       <div className="export-formats" hidden={bulk}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Download, ListChecks } from 'lucide-react';
 import { pictureRepository } from '../app/pictures';
 import { pictureRevision } from '../editor/pictureSummary';
 import type { PictureSummary } from '../editor/pictureSummary';
@@ -126,7 +127,7 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
     try {
       const ids = await pictureRepository.removeExported(exported);
       onRemoved(ids);
-      setMessage(`Removed ${ids.length} ${ids.length === 1 ? 'picture' : 'pictures'}.`);
+      setMessage(`Cleared ${ids.length} ${ids.length === 1 ? 'picture' : 'pictures'} from the gallery.`);
       setConfirmRemoval(false);
     } catch { setError('Could not remove exported pictures. Please try again.'); }
     finally { setWorking(false); }
@@ -143,20 +144,21 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
       }}>{resolutions.map(value => <option key={value} value={value}>{value} DPI</option>)}</select></label>
     </div>}
     {progress && <div role="status">Preparing {progress.done} of {progress.total} pictures <progress value={progress.done} max={progress.total} /></div>}
-    {progress ? <button onClick={() => controller.current?.abort()}>Cancel export</button> : part ? <div className="gallery-export-actions">
-      <button className="primary" disabled={busy} onClick={() => void download()}>Download ZIP{batch && (batch.part > 1 || part.records.length < batch.pictures.length) ? ` part ${batch.part}` : ''}</button>
-      {downloaded && <button disabled={busy} onClick={() => void confirmPart()}>I saved this ZIP</button>}
-    </div> : <button className="primary" disabled={busy || !ledger || (!batch && selected.length === 0)} onClick={() => void generate()}>
+    {progress ? <button className="go-button gallery-secondary" onClick={() => controller.current?.abort()}>Cancel export</button> : part ? <div className="gallery-export-actions">
+      <button className="go-button" disabled={busy} onClick={() => void download()}><Download aria-hidden="true" />Download ZIP{batch && (batch.part > 1 || part.records.length < batch.pictures.length) ? ` part ${batch.part}` : ''}</button>
+      {downloaded && <button className="go-button gallery-secondary" disabled={busy} onClick={() => void confirmPart()}>I saved this ZIP</button>}
+    </div> : <button className="go-button" disabled={busy || !ledger || (!batch && selected.length === 0)} onClick={() => void generate()}>
+      <Download aria-hidden="true" />
       {batch ? `Prepare ZIP part ${batch.part}` : selected.length ? `Export ${selected.length} ${selected.length === 1 ? 'picture' : 'pictures'}` : 'No pictures to export'}
     </button>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {!batch && !!exported.length && <div className="gallery-export-cleanup">
       {confirmRemoval ? <>
-        <p>Remove {exported.length} exported {exported.length === 1 ? 'picture' : 'pictures'} from the gallery? This cannot be undone.</p>
-        <div className="gallery-export-actions"><button disabled={busy} onClick={() => setConfirmRemoval(false)}>Keep pictures</button>
-          <button disabled={busy} onClick={() => void remove()}>Remove {exported.length}</button></div>
-      </> : <button disabled={busy} onClick={() => setConfirmRemoval(true)}>Remove exported pictures ({exported.length})</button>}
+        <p>Clear {exported.length} exported {exported.length === 1 ? 'picture' : 'pictures'} from the gallery? This permanently removes the editable copies from Studioodle. Your exported files stay where you saved them.</p>
+        <div className="gallery-export-actions"><button className="go-button gallery-secondary" disabled={busy} onClick={() => setConfirmRemoval(false)}>Keep pictures</button>
+          <button className="go-button gallery-secondary" disabled={busy} onClick={() => void remove()}>Clear {exported.length} from gallery</button></div>
+      </> : <button className="go-button gallery-secondary" disabled={busy} onClick={() => setConfirmRemoval(true)}><ListChecks aria-hidden="true" />Clean up exported pictures ({exported.length})</button>}
     </div>}
   </div>;
 }
