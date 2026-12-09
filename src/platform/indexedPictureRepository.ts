@@ -2,9 +2,11 @@ import { createAppDatabase } from './appDatabase';
 import type { SavedPicture } from '../editor/savedPicture';
 import { isSavedPicture, isPictureSummary } from '../editor/pictureValidation';
 import { formatPictureTitle } from '../editor/pictureTitles';
-import { pictureSummary } from '../editor/pictureSummary';
+import { pictureRevision, pictureSummary } from '../editor/pictureSummary';
 import type { PictureSummary } from '../editor/pictureSummary';
 import { thumbnailKeys } from './pictureThumbnails';
+
+export type ExportedRevision = { id: string; revision: string };
 
 /** Fresh region-library revision; metadata and artwork commit in one transaction. */
 export function createIndexedPictureRepository(name = 'studioodle-library-v9') {
@@ -25,10 +27,43 @@ export function createIndexedPictureRepository(name = 'studioodle-library-v9') {
       });
     },
     async delete(id: string) {
-      await transact(['pictures', 'summaries', 'thumbnails'], 'readwrite', tx => {
+      await transact(['pictures', 'summaries', 'thumbnails', 'exports'], 'readwrite', tx => {
         tx.objectStore('summaries').delete(id);
         tx.objectStore('thumbnails').delete(thumbnailKeys(id));
+        tx.objectStore('exports').delete(id);
         return tx.objectStore('pictures').delete(id);
+      });
+    },
+    async exported(): Promise<ExportedRevision[]> {
+      return transact(['exports'], 'readonly', tx => tx.objectStore('exports').getAll());
+    },
+    async markExported(records: ExportedRevision[]) {
+      await database.transaction(['summaries', 'exports'], 'readwrite', tx => {
+        for (const record of records) {
+          const current = tx.objectStore('summaries').get(record.id);
+          current.onsuccess = () => {
+            if (current.result && pictureRevision(current.result) === record.revision) tx.objectStore('exports').put(record);
+          };
+        }
+        return () => undefined;
+      });
+    },
+    async removeExported(records: ExportedRevision[], hasPending: (id: string) => boolean) {
+      return database.transaction(['pictures', 'summaries', 'thumbnails', 'exports'], 'readwrite', tx => {
+        const removed: string[] = [];
+        for (const record of records) {
+          const exported = tx.objectStore('exports').get(record.id);
+          const current = tx.objectStore('summaries').get(record.id);
+          current.onsuccess = () => {
+            if (!current.result || pictureRevision(current.result) !== record.revision || exported.result?.revision !== record.revision || hasPending(record.id)) return;
+            tx.objectStore('pictures').delete(record.id);
+            tx.objectStore('summaries').delete(record.id);
+            tx.objectStore('thumbnails').delete(thumbnailKeys(record.id));
+            tx.objectStore('exports').delete(record.id);
+            removed.push(record.id);
+          };
+        }
+        return () => removed;
       });
     },
     async list(): Promise<PictureSummary[]> {

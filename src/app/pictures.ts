@@ -7,6 +7,9 @@ const storedPictures = createIndexedPictureRepository();
 export const pictureSaves = createPictureSaveQueue(picture => storedPictures.save(picture));
 export const pictureRepository = {
   save: pictureSaves.enqueue,
+  exported: storedPictures.exported,
+  markExported: storedPictures.markExported,
+  removeExported: (records: Parameters<typeof storedPictures.removeExported>[0]) => storedPictures.removeExported(records, id => !!pictureSaves.latest(id)),
   async list() {
     const pending = pictureSaves.pending();
     const records = new Map((await storedPictures.list()).map(record => [record.id, record]));

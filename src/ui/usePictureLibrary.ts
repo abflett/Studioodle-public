@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { pictureRepository, pictureSaves } from '../app/pictures';
 import { pictureThumbnails } from '../app/pictureThumbnails';
 import type { SavedPicture } from '../editor/savedPicture';
+import { pictureRevision } from '../editor/pictureSummary';
 import type { PictureSummary } from '../editor/pictureSummary';
 
 const creationOrder = (pictures: PictureSummary[]) => [...pictures].sort((a, b) =>
@@ -22,7 +23,7 @@ export function usePictureLibrary(initialPictureId?: string) {
     void pictureRepository.list().then(
       recent => { if (active) setLibrary(previous => {
         const pictures = creationOrder(recent);
-        const unchanged = pictures.length === previous.pictures.length && pictures.every((picture, index) => picture.id === previous.pictures[index]?.id && picture.updatedAt === previous.pictures[index]?.updatedAt);
+        const unchanged = pictures.length === previous.pictures.length && pictures.every((picture, index) => picture.id === previous.pictures[index]?.id && pictureRevision(picture) === pictureRevision(previous.pictures[index]!));
         if (unchanged && !previous.loading && !previous.error) return previous;
         const selected = previous.pictures[previous.index]?.id ?? initialPictureId;
         const index = pictures.findIndex(picture => picture.id === selected);
@@ -54,14 +55,18 @@ export function usePictureLibrary(initialPictureId?: string) {
     const records = previous.pictures.map(item => item.id === metadata.id && item.updatedAt === metadata.updatedAt ? { ...item, pageLayout: metadata.pageLayout, stickerCount: metadata.stickerCount } : item);
     return { ...previous, pictures: records };
   }), []);
-  const removePicture = async (picture: SavedPicture) => {
-    await pictureRepository.delete(picture.id);
-    pictureThumbnails.invalidate(picture.id);
+  const forgetPictures = (ids: string[]) => {
+    const removed = new Set(ids);
+    for (const id of ids) pictureThumbnails.invalidate(id);
     setLibrary(previous => {
-      const pictures = previous.pictures.filter(item => item.id !== picture.id);
+      const pictures = previous.pictures.filter(item => !removed.has(item.id));
       const selected = pictures.findIndex(item => item.id === previous.pictures[previous.index]?.id);
       return { pictures, error: false, loading: false, index: selected >= 0 ? selected : Math.max(0, Math.min(previous.index, pictures.length - 1)) };
     });
+  };
+  const removePicture = async (picture: SavedPicture) => {
+    await pictureRepository.delete(picture.id);
+    forgetPictures([picture.id]);
   };
   const restorePicture = async (picture: SavedPicture) => {
     await pictureRepository.save(picture);
@@ -70,5 +75,5 @@ export function usePictureLibrary(initialPictureId?: string) {
     setLibrary({ pictures, error: false, loading: false, index: Math.max(0, pictures.findIndex(item => item.id === picture.id)) });
   };
   return { library, saved: library.pictures, sampleIndex: library.index, setSampleIndex, loadCurrent, busy, previewMetadata, previewFailed, currentError,
-    retry: () => { setErrorKey(undefined); if (summary) pictureThumbnails.invalidate(summary.id); setRefresh(value => value + 1); setRetryAttempt(value => value + 1); }, removePicture, restorePicture, retryAttempt };
+    retry: () => { setErrorKey(undefined); if (summary) pictureThumbnails.invalidate(summary.id); setRefresh(value => value + 1); setRetryAttempt(value => value + 1); }, removePicture, forgetPictures, restorePicture, retryAttempt };
 }

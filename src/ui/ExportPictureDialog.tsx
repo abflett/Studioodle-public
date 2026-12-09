@@ -6,18 +6,25 @@ import { exportPicture } from '../app/pictureOutput';
 import type { PictureFormat } from '../app/pictureOutput';
 import { DialogHeader } from './DialogHeader';
 import { closeOnBackdrop } from './dialog';
+import { GalleryExport } from './GalleryExport';
+import type { PictureSummary } from '../editor/pictureSummary';
 
 const formats: { id: PictureFormat; title: string; detail: string }[] = [
   { id: 'png', title: 'PNG image', detail: 'A picture for sharing and printing' },
   { id: 'svg', title: 'SVG artwork', detail: 'Scalable artwork, sharp at any size' },
   { id: 'pdf', title: 'PDF document', detail: 'A print-ready page, sharp at any size' },
 ];
-export function ExportPictureDialog({ picture, onClose }: { picture: EditorSetup; onClose: () => void }) {
+export function ExportPictureDialog({ picture, onClose, gallery }: {
+  picture: EditorSetup;
+  onClose: () => void;
+  gallery?: { pictures: PictureSummary[]; onRemoved: (ids: string[]) => void };
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [dpi, setDpi] = useState(() => exportDimensions(picture, defaultExportDpi).fits ? defaultExportDpi : 150);
   const dimensions = exportDimensions(picture, dpi);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [bulk, setBulk] = useState(false);
   useEffect(() => { const modal = dialog.current!; modal.showModal(); return () => modal.close(); }, []);
   const close = () => { if (!busy) onClose(); };
   const download = async (format: PictureFormat) => {
@@ -29,8 +36,13 @@ export function ExportPictureDialog({ picture, onClose }: { picture: EditorSetup
   };
   return <dialog className="setup-dialog export-dialog" ref={dialog} aria-labelledby="export-title" onCancel={event => { if (busy) event.preventDefault(); else onClose(); }} onClick={event => closeOnBackdrop(event, close)}>
     <div className="wizard export-layout" aria-busy={busy}>
-      <DialogHeader id="export-title" title="Export your picture" onClose={close} closeLabel="Close export" />
-      <div className="export-formats">
+      <DialogHeader id="export-title" title={gallery ? 'Export pictures' : 'Export your picture'} onClose={close} closeLabel="Close export" />
+      {gallery && <div className="gallery-export-actions" aria-label="Export scope" role="group">
+        <button aria-pressed={!bulk} disabled={busy || !gallery.pictures.some(item => item.id === picture.id)} onClick={() => setBulk(false)}>This picture</button>
+        <button aria-pressed={bulk} disabled={busy} onClick={() => setBulk(true)}>Gallery</button>
+      </div>}
+      {bulk && gallery && <GalleryExport pictures={gallery.pictures} onBusy={setBusy} onRemoved={gallery.onRemoved} />}
+      <div className="export-formats" hidden={bulk}>
         {formats.map(format => {
           const Icon = format.id === 'png' ? Image : format.id === 'svg' ? Shapes : FileText;
           return <section className="export-option" key={format.id}>
@@ -49,7 +61,7 @@ export function ExportPictureDialog({ picture, onClose }: { picture: EditorSetup
             </div>}
           </section>;
         })}
-        {busy && <p role="status">Preparing your picture...</p>}
+        {busy && !bulk && <p role="status">Preparing your picture...</p>}
         {error && <p role="alert">Could not export this picture. Please try again.</p>}
       </div>
     </div>

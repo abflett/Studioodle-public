@@ -74,7 +74,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   const orientation = manualOrientation ?? (displaySize.width >= displaySize.height ? 'landscape' : 'portrait');
   const [pageTurn, setPageTurn] = useState<'next' | 'previous'>();
   const [background, setBackground] = useState('#ffffff');
-  const { library, saved, sampleIndex, setSampleIndex, loadCurrent, previewMetadata, previewFailed, retryAttempt, currentError, retry, removePicture, restorePicture } = usePictureLibrary(initialPictureId);
+  const { library, saved, sampleIndex, setSampleIndex, loadCurrent, previewMetadata, previewFailed, retryAttempt, currentError, retry, removePicture, forgetPictures, restorePicture } = usePictureLibrary(initialPictureId);
   const [customPages, setCustomPages] = useState<ColoringBookPage[]>([]);
   const [bookState, setBookState] = useState<{ pages: EditorSetup[]; error: boolean; loading: boolean }>({ pages: coloringPages, error: false, loading: true });
   const scenes: EditorSetup[] = bookState.pages;
@@ -237,7 +237,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
         onDelete={picture => { setDeletingPage(false); setPendingDelete(picture); }} onExport={setExportingPicture}
         onPrint={picture => printPicture(picture, () => setActionError('Could not open printing. Allow the print window and try again.'))}
         onAddPage={picture => { void addColoringPage(picture); }} />}
-      {exportingPicture && <ExportPictureDialog picture={exportingPicture} onClose={() => setExportingPicture(undefined)} />}
+      {exportingPicture && <ExportPictureDialog picture={exportingPicture} onClose={() => setExportingPicture(undefined)} gallery={{ pictures: saved, onRemoved: forgetPictures }} />}
       <DeletePictureDialog picture={pendingDelete} onCancel={() => { setPendingDelete(undefined); setDeletingPage(false); }} onConfirm={removeCurrent} />
       <SelectionSettings settings={settings} onSettingsChange={onSettingsChange} open={settingsOpen} onClose={() => setSettingsOpen(false)} theme={theme} onThemeChange={onThemeChange} />
 

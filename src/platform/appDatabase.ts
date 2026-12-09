@@ -14,7 +14,7 @@ export function createAppDatabase(name = appDatabaseName) {
       const abort = () => { try { tx?.abort(); } catch { /* Already finished. */ } finish(signal?.reason ?? new DOMException('Storage request cancelled', 'AbortError')); };
       if (signal?.aborted) { abort(); return; }
       signal?.addEventListener('abort', abort, { once: true });
-      const opening = indexedDB.open(name, 3);
+      const opening = indexedDB.open(name, 4);
       opening.onupgradeneeded = event => {
         const db = opening.result;
         if (!db.objectStoreNames.contains('pictures')) db.createObjectStore('pictures', { keyPath: 'id' });
@@ -25,6 +25,7 @@ export function createAppDatabase(name = appDatabaseName) {
         if (event.oldVersion < 3 && db.objectStoreNames.contains('thumbnails')) db.deleteObjectStore('thumbnails');
         if (!db.objectStoreNames.contains('thumbnails')) db.createObjectStore('thumbnails', { keyPath: ['id', 'tier'] });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+        if (!db.objectStoreNames.contains('exports')) db.createObjectStore('exports', { keyPath: 'id' });
       };
       opening.onerror = () => finish(opening.error);
       opening.onblocked = () => finish(Error('Storage upgrade is blocked by another window. Close older Studioodle windows and retry.'));
