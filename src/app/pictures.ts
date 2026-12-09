@@ -13,7 +13,10 @@ export const pictureRepository = {
     // A pending write can finish while summaries load. Keep its latest metadata
     // without making the library rebuild a preview on every commit.
     for (const picture of [...pending, ...pictureSaves.pending()]) {
-      if ((records.get(picture.id)?.updatedAt ?? -Infinity) <= picture.updatedAt) records.set(picture.id, pictureSummary(picture));
+      const stored = records.get(picture.id);
+      if ((stored?.updatedAt ?? -Infinity) <= picture.updatedAt) {
+        records.set(picture.id, pictureSummary({ ...picture, createdAt: stored?.createdAt ?? stored?.updatedAt ?? picture.createdAt }));
+      }
     }
     return [...records.values()].sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
   },

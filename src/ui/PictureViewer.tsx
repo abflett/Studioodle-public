@@ -20,6 +20,7 @@ type Props = {
   opening: boolean; pageAdded: boolean; pagesLoading: boolean; actionBusy: boolean;
   message?: string; index: number; count: number;
   onNavigate: (direction: 'previous' | 'next') => void;
+  onJump: (index: number) => void;
   onClose: () => void; onEdit: (picture: SavedPicture) => void;
   onDelete: (picture: SavedPicture) => void; onExport: (picture: SavedPicture) => void;
   onPrint: (picture: SavedPicture) => void; onAddPage: (picture: SavedPicture) => void;
@@ -76,12 +77,19 @@ export function PictureViewer(props: Props) {
   const [loaded, setLoaded] = useState<{ key: string; picture: SavedPicture }>();
   const picture = loaded?.key === key ? loaded.picture : undefined;
   const [bounds, setBounds] = useState({ width: 1, height: 1 });
+  const [jump, setJump] = useState<string>();
+  const jumpToggle = useRef<HTMLButtonElement>(null);
+  const jumpInput = useRef<HTMLInputElement>(null);
+  const jumpOpen = jump !== undefined;
+  useLayoutEffect(() => {
+    if (jumpOpen) { jumpInput.current?.focus(); jumpInput.current?.select(); }
+  }, [jumpOpen]);
   useLayoutEffect(() => {
     const modal = dialog.current!; modal.showModal();
     const element = browser.current!;
     const measure = () => {
       const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches;
-      setBounds({ width: Math.max(1, element.clientWidth - (portrait ? 0 : 112)), height: Math.max(1, element.clientHeight - (portrait ? 52 : 0)) });
+      setBounds({ width: Math.max(1, element.clientWidth - (portrait ? 0 : 112)), height: Math.max(1, element.clientHeight - 52) });
     };
     measure(); const observer = new ResizeObserver(measure); observer.observe(element); window.addEventListener('resize', measure);
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); modal.close(); };
@@ -94,7 +102,9 @@ export function PictureViewer(props: Props) {
   const { x, y, scale } = camera.view;
   const transform = `translate(${x}px, ${y}px) scale(${scale})`;
   const close = () => { if (!opening) onClose(); };
+  const closeJump = () => { setJump(undefined); jumpToggle.current?.focus(); };
   return <dialog ref={dialog} className="setup-dialog picture-viewer" aria-labelledby="picture-viewer-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
+    if (jumpOpen && event.key === 'Escape') { event.preventDefault(); closeJump(); return; }
     if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
     if (!cameraDisabled && camera.panMode && camera.zoomed && event.key.startsWith('Arrow')) {
       event.preventDefault();
@@ -120,6 +130,23 @@ export function PictureViewer(props: Props) {
           <ViewerImage key={key} summary={summary} transform={transform} disabled={disabled} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
         </div>
         <button className="icon-button viewer-next" disabled={navigationDisabled} aria-label="Next picture in viewer" title="Next picture" onClick={() => onNavigate('next')}><ArrowRight aria-hidden="true" /></button>
+        <div className="viewer-pagination">
+          <button type="button" ref={jumpToggle} className="viewer-position" disabled={navigationDisabled} aria-label={`Go to picture. Picture ${index + 1} of ${count}`} aria-expanded={jumpOpen} onClick={() => jumpOpen ? closeJump() : setJump(String(index + 1))}>
+            {(index + 1).toLocaleString()} / {count.toLocaleString()}
+          </button>
+          {jumpOpen && <form className="viewer-jump" onSubmit={event => {
+            event.preventDefault();
+            const page = Number(jump);
+            if (!navigationDisabled && Number.isInteger(page) && page >= 1 && page <= count) {
+              props.onJump(page - 1);
+              closeJump();
+            }
+          }}>
+            <label htmlFor="viewer-jump-page">Go to picture</label>
+            <input id="viewer-jump-page" ref={jumpInput} type="number" inputMode="numeric" min={1} max={count} step={1} required value={jump} onChange={event => setJump(event.target.value)} />
+            <button type="submit" disabled={navigationDisabled}>Go</button>
+          </form>}
+        </div>
         <span className="sr-only" role="status">Saved picture {index + 1} of {count}</span>
       </div>
       <footer className="picture-viewer-footer">

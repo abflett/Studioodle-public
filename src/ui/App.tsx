@@ -40,6 +40,7 @@ export function App() {
   const [splashDeadline, setSplashDeadline] = useState<number>();
   const [attempt, setAttempt] = useState(0);
   const [choice, setChoice] = useState<EditorSetup | null>(null);
+  const [returnPictureId, setReturnPictureId] = useState<string>();
   const [theme, setTheme] = useState(readTheme);
 
   useEffect(() => {
@@ -120,15 +121,18 @@ export function App() {
 
   if (choice) {
     const Editor = startup.module.default;
-    return <><Editor settings={settings} setup={choice} onBack={() => setChoice(null)} />{saveNotice}</>;
+    return <><Editor settings={settings} setup={choice} onBack={() => { setReturnPictureId(choice.id); setChoice(null); }} />{saveNotice}</>;
   }
 
-  return <><SelectionScreen opening={opening} openingError={openError} settings={settings} onSettingsChange={changeSettings} onExit={exitStudio} onOpen={(setup) => {
+  return <><SelectionScreen initialPictureId={returnPictureId} opening={opening} openingError={openError} settings={settings} onSettingsChange={changeSettings} onExit={exitStudio} onOpen={(setup) => {
     if (openPending.current) return;
     const request=++openRequest.current;openPending.current=true;
     setOpening(true); setOpenError(false);
     void prepareStickers(setup.document?.surfaces.map(surface => surface.kind) ?? []).then(() => {
-      if(request===openRequest.current)setChoice({ ...setup, id: setup.id ?? crypto.randomUUID() });
+      if(request===openRequest.current)setChoice({
+        ...setup, id: setup.id ?? crypto.randomUUID(),
+        createdAt: setup.createdAt ?? (setup.id && 'updatedAt' in setup && typeof setup.updatedAt === 'number' ? setup.updatedAt : Date.now()),
+      });
     }).catch(() => { if(request===openRequest.current)setOpenError(true); }).finally(() => { if(request===openRequest.current){openPending.current=false;setOpening(false);} });
   }} theme={theme} onThemeChange={changeTheme} />
   {openError && <button className="save-notice" onClick={() => setOpenError(false)}>Could not load this picture. Tap to dismiss.</button>}{saveNotice}</>;

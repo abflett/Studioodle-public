@@ -37,7 +37,8 @@ function Arrow({ direction }: { direction: 'left' | 'right' }) {
 
 type WizardStep = 'shape' | 'paper' | 'scene';
 
-export function SelectionScreen({ opening = false, openingError = false, onOpen, onExit, theme, onThemeChange, settings, onSettingsChange }: {
+export function SelectionScreen({ initialPictureId, opening = false, openingError = false, onOpen, onExit, theme, onThemeChange, settings, onSettingsChange }: {
+  initialPictureId?: string;
   opening?: boolean;
   openingError?: boolean;
   onOpen: (setup: EditorSetup) => void;
@@ -73,7 +74,7 @@ export function SelectionScreen({ opening = false, openingError = false, onOpen,
   const orientation = manualOrientation ?? (displaySize.width >= displaySize.height ? 'landscape' : 'portrait');
   const [pageTurn, setPageTurn] = useState<'next' | 'previous'>();
   const [background, setBackground] = useState('#ffffff');
-  const { library, saved, sampleIndex, setSampleIndex, loadCurrent, previewMetadata, previewFailed, retryAttempt, currentError, retry, removePicture, restorePicture } = usePictureLibrary();
+  const { library, saved, sampleIndex, setSampleIndex, loadCurrent, previewMetadata, previewFailed, retryAttempt, currentError, retry, removePicture, restorePicture } = usePictureLibrary(initialPictureId);
   const [customPages, setCustomPages] = useState<ColoringBookPage[]>([]);
   const [bookState, setBookState] = useState<{ pages: EditorSetup[]; error: boolean; loading: boolean }>({ pages: coloringPages, error: false, loading: true });
   const scenes: EditorSetup[] = bookState.pages;
@@ -224,14 +225,14 @@ export function SelectionScreen({ opening = false, openingError = false, onOpen,
           </div>
 
 
-          <p className="sr-only" role="status">{saved.length ? `Saved picture ${sampleIndex + 1} of ${saved.length}` : 'No saved pictures yet'}</p>
+          <p className="gallery-position" role="status">{saved.length ? <><span className="sr-only">Saved picture </span>{(sampleIndex + 1).toLocaleString()} / {saved.length.toLocaleString()}</> : <span className="sr-only">No saved pictures yet</span>}</p>
         </section>
       </section>
       <span className="sr-only" role="status">{pictureOpening ? 'Loading picture' : library.loading ? 'Loading saved pictures' : library.error ? 'Storage unavailable' : ''}</span>
 
       {(step === 'shape' || step === 'paper') && <BlankPageSetup displaySize={displaySize} step={step} onStep={setStep} paperPreset={paperPreset} orientation={orientation} background={background} onPreset={setPaperPreset} onOrientation={setOrientation} onBackground={setBackground} onClose={() => setStep(null)} onOpen={openPicture} />}
       {step === 'scene' && <ColoringPagePicker pages={scenes} initialPageId={initialSceneId} bundledIds={new Set(coloringPages.map(page => page.id))} onClose={() => setStep(null)} onOpen={openPicture} onAdded={() => { void refreshBooks(); }} onDelete={page => { setDeletingPage(true); setPendingDelete(page); }} />}
-      {viewing && currentSummary && <PictureViewer summary={currentSummary} index={sampleIndex} count={saved.length} onNavigate={direction => { setActionError(undefined); setNotice(undefined); browseSaved(direction); }} onMetadata={previewMetadata} loadPicture={loadCurrent} opening={opening} actionBusy={actionBusy} pageAdded={pageAdded} pagesLoading={bookState.loading}
+      {viewing && currentSummary && <PictureViewer summary={currentSummary} index={sampleIndex} count={saved.length} onNavigate={direction => { setActionError(undefined); setNotice(undefined); browseSaved(direction); }} onJump={index => { setActionError(undefined); setNotice(undefined); setSampleIndex(index); }} onMetadata={previewMetadata} loadPicture={loadCurrent} opening={opening} actionBusy={actionBusy} pageAdded={pageAdded} pagesLoading={bookState.loading}
         message={actionError ?? (openingError ? 'Could not open the editor. Please retry Edit.' : notice)} onClose={() => setViewing(false)} onEdit={onOpen}
         onDelete={picture => { setDeletingPage(false); setPendingDelete(picture); }} onExport={setExportingPicture}
         onPrint={picture => printPicture(picture, () => setActionError('Could not open printing. Allow the print window and try again.'))}

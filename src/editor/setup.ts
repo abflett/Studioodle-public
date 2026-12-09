@@ -5,6 +5,7 @@ import { contrastingDrawingColor } from './palette';
 export type PaperFormat = 'square' | 'landscape' | 'portrait';
 export type EditorSetup = {
   id?: string;
+  createdAt?: number;
   browse?: ColoringPageInfo;
   document?: ArtworkDocument;
   title: string;

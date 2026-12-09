@@ -16,10 +16,12 @@ export function createIndexedPictureRepository(name = 'studioodle-library-v9') {
       await transact(['pictures', 'summaries', 'thumbnails'], 'readwrite', tx => {
         const previous = tx.objectStore('summaries').get(picture.id);
         previous.onsuccess = () => {
+          const record = { ...picture, createdAt: previous.result?.createdAt ?? previous.result?.updatedAt ?? picture.createdAt ?? picture.updatedAt };
           if (previous.result?.updatedAt !== picture.updatedAt) tx.objectStore('thumbnails').delete(thumbnailKeys(picture.id));
+          tx.objectStore('summaries').put(pictureSummary(record));
+          tx.objectStore('pictures').put(record);
         };
-        tx.objectStore('summaries').put(pictureSummary(picture));
-        return tx.objectStore('pictures').put(picture);
+        return previous;
       });
     },
     async delete(id: string) {
