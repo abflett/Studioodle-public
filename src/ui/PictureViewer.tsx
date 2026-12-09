@@ -10,6 +10,7 @@ import { galleryThumbnailTier } from '../app/thumbnailSize';
 import { ColoringPageActionIcon } from './ColoringPageActionIcon';
 import { useLatest } from './useLatest';
 import { usePictureView } from './usePictureView';
+import { useViewerHold } from './useViewerHold';
 import { DialogHeader } from './DialogHeader';
 import drawingAction from '@studioodle-assets/interface/start-coloring.png';
 
@@ -26,10 +27,10 @@ type Props = {
   onPrint: (picture: SavedPicture) => void; onAddPage: (picture: SavedPicture) => void;
 };
 /** Only the selected picture owns source loading and preview resources. */
-function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, onEdit }: {
+function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, browsing, onEdit }: {
   summary: PictureSummary; transform: string;
   loadPicture: Props['loadPicture']; onLoaded: (picture: SavedPicture) => void;
-  disabled: boolean; onEdit: () => void;
+  disabled: boolean; browsing: boolean; onEdit: () => void;
 }) {
   const latest = useLatest({ loadPicture, onLoaded });
   const [cached] = useState(() => {
@@ -45,6 +46,7 @@ function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, onEd
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [cached]);
   useEffect(() => {
+    if (browsing) return;
     const controller = new AbortController(); let url: string | undefined;
     void (async () => {
       const picture = await latest.current.loadPicture(controller.signal);
@@ -58,14 +60,14 @@ function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, onEd
       if (!controller.signal.aborted) setSharp(url);
     })().catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [latest, summary.id, summary.updatedAt, attempt]);
+  }, [latest, summary.id, summary.updatedAt, attempt, browsing]);
   return <>
     <div className="picture-viewer-viewport">
       <button type="button" className="picture-viewer-paper" style={{ transform, background: summary.background }} disabled={disabled} aria-label={`Edit picture: ${summary.title}`} title="Edit this picture" onClick={onEdit}>
         {(sharp || cached) && <img ref={preview} className="picture-viewer-image" src={sharp ?? cached?.url} data-picture-id={summary.id} data-quality={sharp ? 'sharp' : 'thumbnail'} alt={summary.title} draggable={false} onError={() => setError(true)} />}
       </button>
     </div>
-    {!sharp && !error && <span className="viewer-loading" role="status"><LoaderCircle className="preview-spinner" aria-hidden="true" />Preparing preview</span>}
+    {!browsing && !sharp && !error && <span className="viewer-loading" role="status"><LoaderCircle className="preview-spinner" aria-hidden="true" />Preparing preview</span>}
     {error && <div className="viewer-loading" role="status"><span>Could not load the full preview.</span><button className="icon-button" data-no-gallery-swipe aria-label="Retry picture preview" onClick={() => { setError(false); setSharp(undefined); setAttempt(value => value + 1); }}><RotateCw aria-hidden="true" /></button></div>}
   </>;
 }
@@ -78,31 +80,60 @@ export function PictureViewer(props: Props) {
   const picture = loaded?.key === key ? loaded.picture : undefined;
   const [bounds, setBounds] = useState({ width: 1, height: 1 });
   const [jump, setJump] = useState<string>();
+  const [jumpError, setJumpError] = useState(false);
   const jumpToggle = useRef<HTMLButtonElement>(null);
   const jumpInput = useRef<HTMLInputElement>(null);
+  const jumpForm = useRef<HTMLFormElement>(null);
   const jumpOpen = jump !== undefined;
   useLayoutEffect(() => {
-    if (jumpOpen) { jumpInput.current?.focus(); jumpInput.current?.select(); }
+    if (!jumpOpen) return;
+    const form = jumpForm.current!, toggle = jumpToggle.current!;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const anchor = toggle.getBoundingClientRect();
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const visibleBottom = visibleTop + (viewport?.height ?? innerHeight);
+      const height = form.getBoundingClientRect().height;
+      form.style.left = `${anchor.left + anchor.width / 2}px`;
+      form.style.top = `${Math.max(visibleTop + 8, Math.min(anchor.top - height - 6, visibleBottom - height - 8))}px`;
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(form);
+    observer.observe(toggle);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    window.addEventListener('resize', position);
+    jumpInput.current?.focus({ preventScroll: true });
+    jumpInput.current?.select();
+    return () => {
+      observer.disconnect();
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+      window.removeEventListener('resize', position);
+    };
   }, [jumpOpen]);
   useLayoutEffect(() => {
     const modal = dialog.current!; modal.showModal();
     const element = browser.current!;
     const measure = () => {
       const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches;
-      setBounds({ width: Math.max(1, element.clientWidth - (portrait ? 0 : 112)), height: Math.max(1, element.clientHeight - 52) });
+      setBounds({ width: Math.max(1, element.clientWidth - (portrait ? 0 : 128)), height: Math.max(1, element.clientHeight - 60) });
     };
     measure(); const observer = new ResizeObserver(measure); observer.observe(element); window.addEventListener('resize', measure);
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); modal.close(); };
   }, []);
   const size = paperSize(summary.format, summary.size), ratio = size.width / size.height;
   const width = Math.min(bounds.width, bounds.height * ratio), height = width / ratio;
-  const disabled = !picture || opening || actionBusy, navigationDisabled = count < 2 || opening || actionBusy;
+  const navigationDisabled = count < 2 || opening || actionBusy;
+  const hold = useViewerHold(onNavigate, navigationDisabled);
+  const disabled = !picture || opening || actionBusy || hold.repeating;
   const cameraDisabled = opening || actionBusy;
   const camera = usePictureView(key, width, height, onNavigate, !navigationDisabled, !cameraDisabled);
   const { x, y, scale } = camera.view;
   const transform = `translate(${x}px, ${y}px) scale(${scale})`;
   const close = () => { if (!opening) onClose(); };
-  const closeJump = () => { setJump(undefined); jumpToggle.current?.focus(); };
+  const closeJump = () => { setJump(undefined); setJumpError(false); jumpToggle.current?.focus({ preventScroll: true }); };
   return <dialog ref={dialog} className="setup-dialog picture-viewer" aria-labelledby="picture-viewer-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
     if (jumpOpen && event.key === 'Escape') { event.preventDefault(); closeJump(); return; }
     if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
@@ -125,29 +156,30 @@ export function PictureViewer(props: Props) {
         </div>
       </DialogHeader></div>
       <div ref={browser} className="viewer-browser">
-        <button className="icon-button viewer-previous" disabled={navigationDisabled} aria-label="Previous picture in viewer" title="Previous picture" onClick={() => onNavigate('previous')}><ArrowLeft aria-hidden="true" /></button>
+        <button className="icon-button viewer-previous" disabled={navigationDisabled} aria-label="Previous picture in viewer" title="Previous picture · hold to browse" {...hold.arrow('previous')}><ArrowLeft aria-hidden="true" /></button>
         <div className="picture-viewer-stage" style={{ width, height }} data-zoomed={camera.zoomed || undefined} {...camera.handlers}>
-          <ViewerImage key={key} summary={summary} transform={transform} disabled={disabled} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
+          <ViewerImage key={key} summary={summary} transform={transform} disabled={disabled} browsing={hold.repeating} onEdit={() => picture && props.onEdit(picture)} loadPicture={props.loadPicture} onLoaded={picture => { setLoaded({ key, picture }); props.onMetadata(pictureSummary(picture)); }} />
         </div>
-        <button className="icon-button viewer-next" disabled={navigationDisabled} aria-label="Next picture in viewer" title="Next picture" onClick={() => onNavigate('next')}><ArrowRight aria-hidden="true" /></button>
+        <button className="icon-button viewer-next" disabled={navigationDisabled} aria-label="Next picture in viewer" title="Next picture · hold to browse" {...hold.arrow('next')}><ArrowRight aria-hidden="true" /></button>
         <div className="viewer-pagination">
           <button type="button" ref={jumpToggle} className="viewer-position" disabled={navigationDisabled} aria-label={`Go to picture. Picture ${index + 1} of ${count}`} aria-expanded={jumpOpen} onClick={() => jumpOpen ? closeJump() : setJump(String(index + 1))}>
             {(index + 1).toLocaleString()} / {count.toLocaleString()}
           </button>
-          {jumpOpen && <form className="viewer-jump" onSubmit={event => {
+          {jumpOpen && <form ref={jumpForm} className="viewer-jump" onSubmit={event => {
             event.preventDefault();
             const page = Number(jump);
-            if (!navigationDisabled && Number.isInteger(page) && page >= 1 && page <= count) {
+            if (!navigationDisabled && /^\d+$/.test(jump) && page >= 1 && page <= count) {
               props.onJump(page - 1);
               closeJump();
-            }
+            } else setJumpError(true);
           }}>
             <label htmlFor="viewer-jump-page">Go to picture</label>
-            <input id="viewer-jump-page" ref={jumpInput} type="number" inputMode="numeric" min={1} max={count} step={1} required value={jump} onChange={event => setJump(event.target.value)} />
+            <input id="viewer-jump-page" ref={jumpInput} type="text" inputMode="numeric" aria-invalid={jumpError || undefined} value={jump} onChange={event => { setJump(event.target.value); setJumpError(false); }} />
             <button type="submit" disabled={navigationDisabled}>Go</button>
+            {jumpError && <p role="alert">Enter a number from 1 to {count.toLocaleString()}.</p>}
           </form>}
         </div>
-        <span className="sr-only" role="status">Saved picture {index + 1} of {count}</span>
+        <span className="sr-only" role="status">{!hold.repeating && `Saved picture ${index + 1} of ${count}`}</span>
       </div>
       <footer className="picture-viewer-footer">
         <nav className="viewer-actions" aria-label="Selected saved picture actions">

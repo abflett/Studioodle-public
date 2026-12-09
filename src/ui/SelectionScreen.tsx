@@ -211,7 +211,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
                     <span className={`portfolio-page${pageTurn ? ` turn-${pageTurn}` : ''}`} key={currentSummary ? `${currentSummary.id}:${currentSummary.updatedAt}` : 'empty'}>
                       <span className="portfolio-paper-backing" aria-hidden="true" style={{ maskImage: `url("${frontPaper.backingMask}")`, backgroundColor: '#302b23' }} />
                       <span className="portfolio-artwork" style={frontPaper.artworkStyle}>
-                        <GalleryPreview key={`${currentSummary.id}:${currentSummary.updatedAt}:${retryAttempt}`} picture={currentSummary} onMetadata={previewMetadata} onUnavailable={previewFailed} />
+                        {!viewing && <GalleryPreview key={`${currentSummary.id}:${currentSummary.updatedAt}:${retryAttempt}`} picture={currentSummary} onMetadata={previewMetadata} onUnavailable={previewFailed} />}
                       </span>
                       <img className="portfolio-paper-overlay" src={frontPaper.artwork} alt="" aria-hidden="true" draggable={false} />
                     </span>
