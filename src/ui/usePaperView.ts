@@ -1,5 +1,4 @@
-import { appMousePointerId } from './appMouse';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 type View = { x: number; y: number; width: number; height: number; zoom: number };
@@ -22,7 +21,41 @@ export function usePaperView(paper: { width: number; height: number }, requested
   const current = useRef<View | null>(null);
   const preserveNextView = useRef(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ id: number; x: number; y: number; originX: number; originY: number } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; originX: number; originY: number; space: boolean; buttons: number } | null>(null);
+  const space = useRef(false);
+  const [temporaryPan, setTemporaryPan] = useState(false);
+  const releaseDrag = useCallback(() => {
+    const active = drag.current;
+    if (!active) return;
+    drag.current = null;
+    const element = viewport.current;
+    if (element?.hasPointerCapture(active.id)) element.releasePointerCapture(active.id);
+    setTemporaryPan(space.current);
+  }, []);
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ||
+          target?.closest('button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:focus-visible')) return;
+      event.preventDefault();
+      if (!event.repeat) { space.current = true; setTemporaryPan(true); }
+    };
+    const releaseSpace = () => {
+      space.current = false;
+      setTemporaryPan(drag.current?.buttons === 4);
+    };
+    const up = (event: KeyboardEvent) => { if (event.code === 'Space' && space.current) { event.preventDefault(); releaseSpace(); } };
+    const blur = () => { releaseDrag(); releaseSpace(); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, [releaseDrag]);
   const width = paper.width, height = paper.height;
   // A newly measured blank page must start centered, not inherit the placeholder size's offset.
   useLayoutEffect(() => { current.current = null; }, [width, height]);
@@ -49,19 +82,20 @@ export function usePaperView(paper: { width: number; height: number }, requested
         y: old && (requestedZoom !== null || preserve) ? h / 2 - (old.height / 2 - old.y) / old.zoom * activeZoom : (h - height * activeZoom) / 2,
       }, { width, height });
       current.current = next;
-      drag.current = null;
+      releaseDrag();
       setPosition({ x: next.x, y: next.y });
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [width, height, requestedZoom]);
+  }, [width, height, requestedZoom, releaseDrag]);
 
   const end = (event: ReactPointerEvent<HTMLElement>) => {
-    if (drag.current?.id !== event.pointerId) return;
-    drag.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (drag.current?.id !== event.pointerId) return false;
+    event.preventDefault(); event.stopPropagation();
+    releaseDrag();
+    return true;
   };
   const focus = (bounds: { x: number; y: number; width: number; height: number }, topInset: number) => {
     const element = viewport.current;
@@ -74,7 +108,7 @@ export function usePaperView(paper: { width: number; height: number }, requested
       x: w / 2 - (bounds.x + bounds.width / 2) * nextZoom,
       y: inset + (h - inset) / 2 - (bounds.y + bounds.height / 2) * nextZoom,
     }, paper);
-    current.current = next; drag.current = null; setPosition({ x: next.x, y: next.y });
+    current.current = next; releaseDrag(); setPosition({ x: next.x, y: next.y });
     return nextZoom / fitted;
   };
   const pointAt = (client: { x: number; y: number }) => {
@@ -94,7 +128,7 @@ export function usePaperView(paper: { width: number; height: number }, requested
       x: client.x - box.left - point.x * nextZoom,
       y: client.y - box.top - point.y * nextZoom,
     };
-    current.current = next; drag.current = null; setPosition({ x: next.x, y: next.y });
+    current.current = next; releaseDrag(); setPosition({ x: next.x, y: next.y });
     return nextZoom / fitted;
   };
   const captureView = () => current.current ? { ...current.current } : null;
@@ -108,7 +142,7 @@ export function usePaperView(paper: { width: number; height: number }, requested
       y: h / 2 - (view.height / 2 - view.y) / view.zoom * restoredZoom,
     }, paper);
     current.current = next; preserveNextView.current = true;
-    drag.current = null; setPosition({ x: next.x, y: next.y });
+    releaseDrag(); setPosition({ x: next.x, y: next.y });
   };
   const fitPage = () => {
     const element = viewport.current;
@@ -116,7 +150,7 @@ export function usePaperView(paper: { width: number; height: number }, requested
     const w = element.clientWidth, h = element.clientHeight;
     const fitted = Math.min(w / paper.width, h / paper.height);
     const next = { width: w, height: h, zoom: fitted, x: (w - paper.width * fitted) / 2, y: (h - paper.height * fitted) / 2 };
-    current.current = next; drag.current = null; setPosition({ x: next.x, y: next.y });
+    current.current = next; releaseDrag(); setPosition({ x: next.x, y: next.y });
   };
   const transformView = (start: View, anchor: { x: number; y: number }, center: { x: number; y: number }, scale: number, baseline: number) => {
     const element = viewport.current;
@@ -128,23 +162,32 @@ export function usePaperView(paper: { width: number; height: number }, requested
       x: center.x - box.left - (anchor.x - box.left - start.x) / start.zoom * nextZoom,
       y: center.y - box.top - (anchor.y - box.top - start.y) / start.zoom * nextZoom,
     }, paper);
-    current.current = next; drag.current = null; setPosition({ x: next.x, y: next.y });
+    current.current = next; releaseDrag(); setPosition({ x: next.x, y: next.y });
     return nextZoom / fitted;
   };
-  return { viewport, position, focus, captureView, restoreView, pointAt, zoomAt, transformView, fitPage, zoom, fitZoom, handlers: {
+  return { viewport, position, focus, captureView, restoreView, pointAt, zoomAt, transformView, fitPage, zoom, fitZoom, temporaryPan,
+    isPanning: () => !!drag.current, handlers: {
     onPointerDownCapture(event: ReactPointerEvent<HTMLElement>) {
-      if (!enabled || (event.button !== 0 && event.button !== 2) || drag.current || !current.current) return;
+      const middle = event.pointerType === 'mouse' && event.button === 1;
+      const withSpace = !enabled && event.pointerType === 'mouse' && event.button === 0 && space.current;
+      if ((!middle && !withSpace && !(enabled && (event.button === 0 || event.button === 2))) || drag.current || !current.current) return false;
       event.preventDefault(); event.stopPropagation();
-      if (event.pointerId !== appMousePointerId) event.currentTarget.setPointerCapture(event.pointerId);
-      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: current.current.x, originY: current.current.y };
+      if (event.nativeEvent.isTrusted) event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: current.current.x,
+        originY: current.current.y, space: withSpace, buttons: middle ? 4 : event.button === 2 ? 2 : 1 };
+      if (middle) setTemporaryPan(true);
+      return true;
     },
     onPointerMoveCapture(event: ReactPointerEvent<HTMLElement>) {
       const start = drag.current, view = current.current;
-      if (!enabled || !start || !view || start.id !== event.pointerId) return;
+      if (!start || !view || start.id !== event.pointerId) return false;
       event.preventDefault(); event.stopPropagation();
+      if (!(event.buttons & start.buttons)) return end(event);
+      if (start.space && !space.current) return true;
       const next = constrain({ ...view, x: start.originX + event.clientX - start.x, y: start.originY + event.clientY - start.y }, { width, height });
       current.current = next;
       setPosition({ x: next.x, y: next.y });
+      return true;
     },
     onPointerUpCapture: end,
     onPointerCancel: end,

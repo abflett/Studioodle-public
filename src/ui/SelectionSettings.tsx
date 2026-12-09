@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Monitor, Sun, Moon, Keyboard, SlidersHorizontal,
 import { closeOnBackdrop } from './dialog';
 import { startAppMouse, stopAppMouse, useAppMouseStatus } from './appMouse';
 import { isDesktop } from '../platform/desktop';
+import { useMouseShortcuts } from './useMouseShortcuts';
 import type { AppSettings } from './settings';
 import type { ThemePreference } from './theme';
 
@@ -14,13 +15,21 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
   settings: AppSettings; onSettingsChange: (settings: AppSettings) => void;
 }) {
   const [guidePage, setGuidePage] = useState(0);
+  const mouseShortcuts = useMouseShortcuts();
   const shortcuts = [
-    ['Mouse control', 'Space toggles; Escape releases'],
-    ['Brush / Fill / Eraser', 'B / G / E'], ['Select / Pan', 'V / H'], ['Stickers / Colors', 'S / C'],
-    ['Undo', 'Ctrl or Cmd + Z, or Backspace'], ['Save', 'Ctrl or Cmd + S'],
-    ['Duplicate / Delete', 'Ctrl or Cmd + D / Delete'], ['Zoom / Fit', '+ and - / 0; Z cycles zoom'], ['Focus / Done', 'F / Enter'],
-    ['Touch canvas', 'One finger draws; two fingers pan and pinch to zoom'], ['Trackpad canvas', 'Two fingers pan; pinch to zoom'],
+    ...(mouseShortcuts ? [
+      ['Pan vertically / horizontally', 'Wheel / Shift + wheel'], ['Zoom around the pointer', 'Ctrl or Cmd + wheel'],
+      ['Temporary Hand', 'Middle drag or Space + left drag'],
+      ['Adjusted mouse speed', 'Shift + Space toggles in the editor. Escape releases.'],
+      ['Trackpad canvas', 'Two fingers pan. Pinch to zoom.'],
+      ['Brush / Fill / Eraser', 'B / G / E'], ['Select / Pan', 'V / H'], ['Stickers / Colors', 'S / C'],
+      ['Undo', 'Ctrl or Cmd + Z, or Backspace'], ['Save', 'Ctrl or Cmd + S'],
+      ['Duplicate / Delete', 'Ctrl or Cmd + D / Delete'], ['Zoom / Fit', '+ and − / 0. Z cycles zoom.'], ['Focus / Done', 'F / Enter'],
+    ] : []),
+    ['Touch canvas', 'One finger draws. Two fingers pan and pinch to zoom.'],
   ];
+  const pageCount = Math.ceil(shortcuts.length / 6);
+  const page = Math.min(guidePage, pageCount - 1);
   const dialog = useRef<HTMLDialogElement>(null);
   const advanced = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
@@ -67,7 +76,7 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
           </section>
           <nav className="settings-navigation" aria-label="More settings">
             <button className="shortcut-guide-button" aria-haspopup="dialog" onClick={() => setSection('advanced')}><SlidersHorizontal aria-hidden="true" /><span>Advanced Settings</span><ChevronRight aria-hidden="true" /></button>
-            <button className="shortcut-guide-button" aria-haspopup="dialog" onClick={() => setSection('shortcuts')}><Keyboard aria-hidden="true" /><span>Shortcuts &amp; gestures</span><ChevronRight aria-hidden="true" /></button>
+            <button className="shortcut-guide-button" aria-haspopup="dialog" onClick={() => { setGuidePage(0); setSection('shortcuts'); }}><Keyboard aria-hidden="true" /><span>Shortcuts &amp; gestures</span><ChevronRight aria-hidden="true" /></button>
           </nav>
         </div>
       </div>
@@ -88,8 +97,8 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
     <dialog className="setup-dialog settings-dialog shortcut-guide-dialog" ref={guide} aria-labelledby="shortcut-guide-title" onCancel={back} onClick={e => closeOnBackdrop(e, back)}>
       <div className="wizard">
         <DialogHeader id="shortcut-guide-title" title="Shortcuts & gestures" onClose={close} closeLabel="Close shortcut guide" back={{ label: "Back from shortcuts", onClick: back }} />
-        <div className="shortcut-help"><dl>{shortcuts.slice(guidePage * 6, guidePage * 6 + 6).map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>
-        <nav className="shortcut-pages" aria-label="Shortcut pages"><button className="icon-button" aria-label="Previous shortcuts" disabled={guidePage === 0} onClick={() => setGuidePage(0)}><ArrowLeft /></button><span role="status">{guidePage + 1} / 2</span><button className="icon-button" aria-label="Next shortcuts" disabled={guidePage === 1} onClick={() => setGuidePage(1)}><ArrowRight /></button></nav>
+        <div className="shortcut-help"><dl>{shortcuts.slice(page * 6, page * 6 + 6).map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>
+        {pageCount > 1 && <nav className="shortcut-pages" aria-label="Shortcut pages"><button className="icon-button" aria-label="Previous shortcuts" disabled={page === 0} onClick={() => setGuidePage(page - 1)}><ArrowLeft /></button><span role="status">{page + 1} / {pageCount}</span><button className="icon-button" aria-label="Next shortcuts" disabled={page === pageCount - 1} onClick={() => setGuidePage(page + 1)}><ArrowRight /></button></nav>}
       </div>
     </dialog>
   </>;

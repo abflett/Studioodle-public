@@ -2,6 +2,7 @@ import type { Ref } from 'react';
 import { Eye, X, Maximize2, Minimize2, RotateCw, RotateCcw, FlipHorizontal2, FlipVertical2, Copy, Trash2 } from 'lucide-react';
 import type { EditorBridge, SelectionOrder } from '../editor/bridge';
 import { LayerOrderIcon } from './LayerOrderIcon';
+import { useMouseShortcuts } from './useMouseShortcuts';
 
 export function StickerSelectionToolbar({ bridge, focused, order, drawerRef, onFocus, onFinish }: {
   bridge: EditorBridge;
@@ -11,8 +12,9 @@ export function StickerSelectionToolbar({ bridge, focused, order, drawerRef, onF
   onFocus: () => void;
   onFinish: () => void;
 }) {
+  const mouseShortcuts = useMouseShortcuts();
   if (focused) return <div ref={drawerRef} className="art-ribbon sticker-ribbon is-focused" role="toolbar" aria-label="Focused sticker" onPointerDown={(event) => event.stopPropagation()}>
-    <button title="Exit focus (F or Enter)" aria-label="Exit focus" aria-keyshortcuts="F Enter" onClick={onFinish}><X aria-hidden="true" /></button>
+    <button title={mouseShortcuts ? 'Exit focus (F or Enter)' : 'Exit focus'} aria-label="Exit focus" aria-keyshortcuts={mouseShortcuts ? 'F Enter' : undefined} onClick={onFinish}><X aria-hidden="true" /></button>
   </div>;
   return <div ref={drawerRef} className="art-ribbon sticker-ribbon" role="toolbar" aria-label="Selected sticker" onPointerDown={(event) => event.stopPropagation()}>
     <div className="sticker-adjustment" role="group" aria-label="Sticker size"><div>
@@ -31,8 +33,8 @@ export function StickerSelectionToolbar({ bridge, focused, order, drawerRef, onF
       <button title="Move behind the next overlapping sticker" disabled={!order.backward} aria-label="Move behind the next overlapping sticker" onClick={() => bridge.send({ type: 'order-selection', direction: 'backward' })}><LayerOrderIcon direction="backward" /></button>
       <button title="Move in front of the next overlapping sticker" disabled={!order.forward} aria-label="Move in front of the next overlapping sticker" onClick={() => bridge.send({ type: 'order-selection', direction: 'forward' })}><LayerOrderIcon direction="forward" /></button>
     </div></div>
-    <button className="selection-desktop-action" title="Duplicate (Ctrl/Cmd+D)" aria-keyshortcuts="Control+D Meta+D" aria-label="Duplicate" onClick={() => bridge.send({ type: 'duplicate-selection' })}><Copy aria-hidden="true" /></button>
-    <button title="Focus on this sticker (F)" aria-label="Focus on this sticker (F)" onClick={onFocus}><Eye aria-hidden="true" /></button>
-    <button title="Delete (Del)" aria-keyshortcuts="Delete" aria-label="Delete" onClick={() => bridge.send({ type: 'delete-selection' })}><Trash2 aria-hidden="true" /></button>
+    <button className="selection-desktop-action" title={mouseShortcuts ? 'Duplicate (Ctrl/Cmd+D)' : 'Duplicate'} aria-keyshortcuts={mouseShortcuts ? 'Control+D Meta+D' : undefined} aria-label="Duplicate" onClick={() => bridge.send({ type: 'duplicate-selection' })}><Copy aria-hidden="true" /></button>
+    <button title={mouseShortcuts ? 'Focus on this sticker (F)' : 'Focus on this sticker'} aria-keyshortcuts={mouseShortcuts ? 'F' : undefined} aria-label="Focus on this sticker" onClick={onFocus}><Eye aria-hidden="true" /></button>
+    <button title={mouseShortcuts ? 'Delete (Del)' : 'Delete'} aria-keyshortcuts={mouseShortcuts ? 'Delete' : undefined} aria-label="Delete" onClick={() => bridge.send({ type: 'delete-selection' })}><Trash2 aria-hidden="true" /></button>
   </div>;
 }

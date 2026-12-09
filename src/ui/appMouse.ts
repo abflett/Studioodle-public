@@ -221,6 +221,8 @@ function installAppMouse() {
     const target = event.target;
     if (target instanceof Element && target.closest('input:not([type="range"]), textarea, select, summary, [contenteditable]:not([contenteditable="false"])')) return;
     if (document.querySelector('dialog[open]') && target instanceof Element && target.closest('button, a, summary, [role="button"], [role="switch"]')) return;
+    // The editor reserves unmodified Space for the temporary Hand gesture.
+    if (!event.shiftKey && document.querySelector('.art-studio .art-canvas') && !document.querySelector('dialog[open]')) return;
     event.preventDefault();
     if (locked) { stopAppMouse(); release(); } else startAppMouse();
   };

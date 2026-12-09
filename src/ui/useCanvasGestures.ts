@@ -12,6 +12,7 @@ type Options = {
   baseline: number;
   setZoom: (zoom: number) => void;
   cancelInput: () => void;
+  isPanning: () => boolean;
 };
 
 /** Own touch input before editor input: one finger draws, two manipulate the view. */
@@ -87,13 +88,18 @@ export function useCanvasGestures(options: Options) {
     };
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
-      if (single || multi) return;
+      if (single || multi || latest.current.isPanning()) return;
       const view = latest.current.captureView();
       if (!view) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? view.height : 1;
       const center = { x: event.clientX, y: event.clientY };
-      const scale = event.ctrlKey || event.metaKey ? Math.exp(-event.deltaY * unit * .01) : 1;
-      const moved = scale === 1 ? { x: center.x - event.deltaX * unit, y: center.y - event.deltaY * unit } : center;
+      const zooming = event.ctrlKey || event.metaKey;
+      const scale = zooming ? Math.exp(-event.deltaY * unit * .01) : 1;
+      // Some platforms already send Shift-wheel as deltaX.
+      const sideways = event.shiftKey;
+      const dx = sideways ? event.deltaX || event.deltaY : event.deltaX;
+      const dy = sideways ? 0 : event.deltaY;
+      const moved = zooming ? center : { x: center.x - dx * unit, y: center.y - dy * unit };
       latest.current.setZoom(latest.current.transformView(view, center, moved, scale, latest.current.baseline));
     };
     const cancel = () => { cancelSingle(); pinch = undefined; multi = false; };
