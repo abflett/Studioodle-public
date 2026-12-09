@@ -1,7 +1,7 @@
 import { createAppDatabase, abortTransaction } from './appDatabase';
 import type { PictureSummary } from '../editor/pictureSummary';
 
-export const thumbnailVersion = 1;
+export const thumbnailVersion = 2;
 export const thumbnailTiers = [256, 512, 768, 1024] as const;
 export type PictureThumbnail = { id: string; tier: number; updatedAt: number; version: number; blob: Blob; width: number; height: number; pageLayout?: string; stickerCount?: number };
 export const thumbnailKeys = (id: string) => IDBKeyRange.bound([id, 0], [id, 1024]);

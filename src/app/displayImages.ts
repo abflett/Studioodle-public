@@ -6,5 +6,7 @@ export function selectionImage(name: 'easel' | 'coloring-book' | 'paper-stack') 
   const widths = [256, 512, 768, 1024, maximum];
   const url = (width: number) => urls[`${name}${width === maximum ? '' : `-${width}`}.webp`]!;
   return { artwork: url(256), srcSet: widths.map(width => `${url(width)} ${width}w`).join(', '),
-    sizes: name === 'paper-stack' ? 'min(576px, 40vmax)' : 'min(480px, 30vmax)' };
+    sizes: name === 'paper-stack'
+      ? '(max-width: 540px) min(315px, 64.5vmin), min(510px, 66vmin)'
+      : '(max-width: 540px) min(210px, 43vmin), min(480px, 54vmin)' };
 }

@@ -11,18 +11,20 @@ import { galleryThumbnailTier } from '../app/thumbnailSize';
 export function GalleryPreview({ picture, onMetadata, onUnavailable }: { picture: PictureSummary; onMetadata?: (value: PictureSummary) => void; onUnavailable?: (value: PictureSummary) => void }) {
   const [result, setResult] = useState<{ key: string; entry?: ThumbnailEntry; failed?: boolean }>();
   const [attempt, setAttempt] = useState(0);
-  const [tier, setTier] = useState(() => galleryThumbnailTier());
+  const size = paperSize(picture.format, picture.size);
+  const ratio = size.width / size.height;
+  const [tier, setTier] = useState(() => galleryThumbnailTier(undefined, undefined, undefined, ratio));
   useEffect(() => {
     let density: MediaQueryList;
     const resize = () => {
-      setTier(galleryThumbnailTier());
+      setTier(galleryThumbnailTier(undefined, undefined, undefined, ratio));
       density?.removeEventListener('change', resize);
       density = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
       density.addEventListener('change', resize);
     };
     resize(); window.addEventListener('resize', resize);
     return () => { window.removeEventListener('resize', resize); density.removeEventListener('change', resize); };
-  }, []);
+  }, [ratio]);
   const latestPicture = useLatest(picture);
   const key = `${picture.id}:${picture.updatedAt}`, warm = pictureThumbnails.peek(picture, tier);
   const entry = result?.key === key ? result.entry : warm && { ...warm, source: 'memory' as const };
@@ -33,7 +35,6 @@ export function GalleryPreview({ picture, onMetadata, onUnavailable }: { picture
       : status === 'memory' ? 'Thumbnail reused from memory; no storage read or regeneration.'
       : 'Thumbnail read from device storage.';
   const failed = result?.key === key && result.failed;
-  const size = paperSize(picture.format, picture.size);
   useEffect(() => {
     // Thumbnail metadata publication may replace the summary object without
     // changing its revision. Do not restart the load (or overwrite its diagnostic).

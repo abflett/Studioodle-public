@@ -31,7 +31,10 @@ function ViewerImage({ summary, transform, loadPicture, onLoaded, disabled, onEd
   disabled: boolean; onEdit: () => void;
 }) {
   const latest = useLatest({ loadPicture, onLoaded });
-  const [cached] = useState(() => pictureThumbnails.peek(summary, galleryThumbnailTier()));
+  const [cached] = useState(() => {
+    const size = paperSize(summary.format, summary.size);
+    return pictureThumbnails.peek(summary, galleryThumbnailTier(undefined, undefined, undefined, size.width / size.height));
+  });
   const preview = useRef<HTMLImageElement>(null);
   const [sharp, setSharp] = useState<string>();
   const [error, setError] = useState(false), [attempt, setAttempt] = useState(0);
