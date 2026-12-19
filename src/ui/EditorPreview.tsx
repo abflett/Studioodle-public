@@ -148,7 +148,8 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const level = (requestedZoom ?? baseline) / baseline;
   const closer = zoomSteps.find(step => step > level + .001);
   const farther = zoomSteps.filter(step => step < level - .001).at(-1);
-  const canvasGestures = { viewport, captureView, transformView, baseline, isPanning,
+  const ribbon = useRef<HTMLDivElement>(null);
+  const canvasGestures = { viewport, ribbon, captureView, transformView, baseline, isPanning,
     setZoom: (value: number) => setZoom(value), cancelInput: () => bridge.send({ type: 'cancel-input' }) };
   useCanvasGestures(canvasGestures);
   const selectBrush = () => { chooseTool('brush'); if (settings.advancedPainting) setPicker('brush'); else { setBrushOptions(defaultBrush); bridge.send({ type: 'set-brush', options: defaultBrush }); } };
@@ -224,7 +225,7 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const drawerOpen = !wideRibbon && viewOpen;
   const selectionToolsVisible = !!focused || (!drawerOpen && tool === 'select' && !!selected);
   return <main ref={studio} className="art-studio" aria-label={setup.title}>
-    <div className="ribbon-shell" id="editor-ribbon" data-view-open={drawerOpen || undefined}>
+    <div ref={ribbon} className="ribbon-shell" id="editor-ribbon" data-view-open={drawerOpen || undefined}>
     <header className="art-ribbon main-ribbon" aria-label="Art tools">
       <div className="ribbon-group" role="group" aria-label="Home">
         <button title="Home" aria-label="Go home" onClick={goHome}><House aria-hidden="true" /></button>
