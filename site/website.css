@@ -7,8 +7,28 @@
   padding: 8px 12px;
   cursor: pointer;
 }
-.analytics-choice, .analytics-settings { display: block; margin-top: 12px; font-size: 14px; max-width: 390px; }
-.analytics-choice p { margin: 0 0 8px; }
+.analytics-settings { display: block; margin-top: 12px; font-size: 14px; }
+.analytics-choice {
+  position: fixed;
+  z-index: 10;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(390px, calc(100% - 12px - max(12px, env(safe-area-inset-right))));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  box-shadow: 0 6px 28px #111f3433;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+.analytics-choice p { margin: 0 0 12px; }
+.analytics-choice button { min-height: 44px; font-weight: 700; }
+.analytics-choice button:hover { background: var(--page); }
 .analytics-choice button + button { margin-left: 8px; }
 * {
   box-sizing:border-box

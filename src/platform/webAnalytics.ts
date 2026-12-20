@@ -1,4 +1,4 @@
-export const analyticsEnabled = import.meta.env.PROD && !!import.meta.env.STUDIOODLE_GTM;
+export const analyticsEnabled = !!import.meta.env.STUDIOODLE_GTM;
 const preference = 'studioodle.analytics.v1';
 const destination = import.meta.env.STUDIOODLE_GA;
 type EventName = 'android_apk_click' | 'windows_installer_click' | 'microsoft_store_click' | 'browser_launch_click'
@@ -18,6 +18,7 @@ export function measure(event: EventName) {
 }
 
 function sync() {
+  if (!import.meta.env.PROD) return;
   if (analyticsChoice() !== 'on' || !navigator.onLine) {
     send = undefined;
     pending.length = 0;
@@ -71,7 +72,7 @@ function loadTag() {
 export function chooseAnalytics(allow: boolean) {
   try { localStorage.setItem(preference, allow ? 'on' : 'off'); } catch { return; }
   sync();
-  if (!allow) {
+  if (import.meta.env.PROD && !allow) {
     for (const cookie of document.cookie.split(';')) {
       const name = cookie.trim().split('=')[0];
       if (name === '_ga' || name === '_ga_' + destination.slice(2)) {
