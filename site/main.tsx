@@ -1,4 +1,6 @@
 import { version } from '../package.json';
+import { AnalyticsChoice } from '../src/ui/AnalyticsChoice';
+import { analyticsEnabled, measure, startAnalytics } from '../src/platform/webAnalytics';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Globe, Monitor, Moon, Smartphone, Sun } from 'lucide-react';
@@ -66,6 +68,7 @@ export function Website() {
             )}
           </div>}
           {websiteLinks.windows && <a className="alternate-download" href={websiteLinks.windows}>Windows .exe <span>(unsigned)</span></a>}
+          {analyticsEnabled && <AnalyticsChoice site />}
           {websiteLinks.android && <details className="install-help">
             <summary>Android install help</summary>
             <p>This publisher-signed download is for 64-bit ARM phones and tablets running Android 7.0 or later.</p>
@@ -93,4 +96,15 @@ export function Website() {
 }
 
 applyTheme(readTheme());
+if (analyticsEnabled) {
+  startAnalytics();
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (!link) return;
+    if (link.href === websiteLinks.android) measure('android_apk_click');
+    else if (link.href === websiteLinks.windows) measure('windows_installer_click');
+    else if (link.href === websiteLinks.microsoftStore) measure('microsoft_store_click');
+    else if (link.href === new URL('/app/', location.origin).href) measure('browser_launch_click');
+  }, true);
+}
 createRoot(document.getElementById('root')!).render(<Website />);

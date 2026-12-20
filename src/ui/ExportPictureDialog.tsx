@@ -7,6 +7,7 @@ import type { PictureFormat } from '../app/pictureOutput';
 import { DialogHeader } from './DialogHeader';
 import { closeOnBackdrop } from './dialog';
 import { GalleryExport } from './GalleryExport';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import type { PictureSummary } from '../editor/pictureSummary';
 
 const formats: { id: PictureFormat; title: string; detail: string }[] = [
@@ -30,7 +31,11 @@ export function ExportPictureDialog({ picture, onClose, gallery }: {
   const download = async (format: PictureFormat) => {
     if (busy) return;
     setBusy(true); setError(false);
-    try { await exportPicture(picture, format, dpi); onClose(); }
+    try {
+      await exportPicture(picture, format, dpi);
+      if (analyticsEnabled) measure(`picture_export_${format}`);
+      onClose();
+    }
     catch { setError(true); }
     finally { setBusy(false); }
   };

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, useRef } from 'react';
 import { pictureSaves } from '../app/pictures';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { prepareStickers } from '../editor/vectorStickers';
 import { RotateCcw, Play } from 'lucide-react';
 import { startupTaskCount, prepareSplashBackdrop, prepareStudio } from '../app/startup';
@@ -129,7 +130,9 @@ export function App() {
     const request=++openRequest.current;openPending.current=true;
     setOpening(true); setOpenError(false);
     void prepareStickers(setup.document?.surfaces.map(surface => surface.kind) ?? []).then(() => {
-      if(request===openRequest.current)setChoice({
+      if (request !== openRequest.current) return;
+      if (analyticsEnabled) measure('editor_open');
+      setChoice({
         ...setup, id: setup.id ?? crypto.randomUUID(),
         createdAt: setup.createdAt ?? (setup.id && 'updatedAt' in setup && typeof setup.updatedAt === 'number' ? setup.updatedAt : Date.now()),
       });

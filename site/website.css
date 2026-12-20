@@ -1,3 +1,15 @@
+.analytics-settings, .analytics-choice button {
+  color: var(--text);
+  font: inherit;
+  background: var(--surface);
+  border: 1px solid var(--button-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.analytics-choice, .analytics-settings { display: block; margin-top: 12px; font-size: 14px; max-width: 390px; }
+.analytics-choice p { margin: 0 0 8px; }
+.analytics-choice button + button { margin-left: 8px; }
 * {
   box-sizing:border-box
 }

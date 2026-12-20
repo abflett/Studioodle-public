@@ -438,6 +438,11 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .settings-navigation .shortcut-guide-button svg { width: 22px; height: 22px; }
 .settings-navigation .shortcut-guide-button svg:last-child { width: 18px; height: 18px; }
 .advanced-settings-options .advanced-controls-setting { min-height: 70px; padding: 12px; }
+.advanced-settings-options:has(.analytics-choice) { overflow-y: auto; }
+.analytics-choice { font-size: 14px; }
+.analytics-choice a { color: inherit; }
+.analytics-choice button { padding: 10px; border-radius: 12px; background: var(--ribbon-well); color: var(--text); border: 1px solid var(--border); }
+.analytics-choice button + button { margin-left: 8px; }
 @media (min-width: 480px) and (max-height: 540px) {
   .settings-dialog.main-settings-dialog { width: min(760px, calc(100vw - 24px)); }
   .main-settings-dialog .compact-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 10px; }

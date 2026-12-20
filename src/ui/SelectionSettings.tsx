@@ -1,4 +1,6 @@
 import { DialogHeader } from './DialogHeader';
+import { AnalyticsChoice } from './AnalyticsChoice';
+import { analyticsEnabled } from '../platform/webAnalytics';
 import { platformCapabilities } from '../platform/capabilities';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Monitor, Sun, Moon, Keyboard, SlidersHorizontal, ChevronRight } from 'lucide-react';
@@ -85,6 +87,7 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
       <div className="wizard">
         <DialogHeader id="advanced-settings-title" title="Advanced Settings" onClose={close} closeLabel="Close advanced settings" back={{ label: "Back to settings", onClick: back }} />
         <div className="advanced-settings-options">
+          {analyticsEnabled && <AnalyticsChoice />}
           {platformCapabilities.cameraCutouts && <button className="advanced-controls-setting" role="switch" aria-checked={settings.cameraAwareRibbon !== false} aria-labelledby="camera-ribbon-label" onClick={() => onSettingsChange({ ...settings, cameraAwareRibbon: settings.cameraAwareRibbon === false })}>
             <span className="settings-description"><span id="camera-ribbon-label">Fit tools around camera</span><small>Fill the Android screen. Turn off to show the time, battery and navigation bars.</small></span><span className="settings-switch" aria-hidden="true"><span /></span>
           </button>}
