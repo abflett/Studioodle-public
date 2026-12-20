@@ -1,4 +1,5 @@
-import type { Ref } from 'react';
+import { useEffect, type Ref } from 'react';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { Eye, X, Maximize2, Minimize2, RotateCw, RotateCcw, FlipHorizontal2, FlipVertical2, Copy, Trash2 } from 'lucide-react';
 import type { EditorBridge, SelectionOrder } from '../editor/bridge';
 import { LayerOrderIcon } from './LayerOrderIcon';
@@ -13,6 +14,19 @@ export function StickerSelectionToolbar({ bridge, focused, order, drawerRef, onF
   onFinish: () => void;
 }) {
   const mouseShortcuts = useMouseShortcuts();
+  useEffect(() => {
+    if (!analyticsEnabled || focused) return;
+    const button = document.querySelector('#editor-ribbon .selection-desktop-action');
+    if (!button) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.intersectionRatio > 0)) {
+        measure('duplicate_available');
+        observer.disconnect();
+      }
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [focused]);
   if (focused) return <div ref={drawerRef} className="art-ribbon sticker-ribbon is-focused" role="toolbar" aria-label="Focused sticker" onPointerDown={(event) => event.stopPropagation()}>
     <button title={mouseShortcuts ? 'Exit focus (F or Enter)' : 'Exit focus'} aria-label="Exit focus" aria-keyshortcuts={mouseShortcuts ? 'F Enter' : undefined} onClick={onFinish}><X aria-hidden="true" /></button>
   </div>;

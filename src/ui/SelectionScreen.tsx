@@ -1,4 +1,5 @@
 import { ColoringPagePicker } from './ColoringPagePicker';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { Brand } from './Brand';
 import { platformCapabilities } from '../platform/capabilities';
 import { paperRotation } from '../app/paperLayers';
@@ -64,6 +65,11 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [step, setStep] = useState<WizardStep | null>(null);
+  const screen = exportingPicture ? 'export' : settingsOpen ? 'settings' : viewing ? 'gallery'
+    : step === 'scene' ? 'coloring_book' : step ? 'blank_setup' : 'home';
+  useEffect(() => {
+    if (analyticsEnabled && !opening) measure(`view_${screen}`);
+  }, [screen, opening]);
   useEffect(() => {
     setWebHomeReady(!opening && !settingsOpen && !viewing && !step);
     return () => setWebHomeReady(false);
@@ -117,6 +123,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
         return;
       }
       await removePicture(picture);
+      if (analyticsEnabled) measure('gallery_delete');
       setViewing(false); setRemoved(picture); setToastPaused(false); setActionError(undefined);
     } catch { setActionError('Could not delete this picture.'); }
   };
@@ -124,6 +131,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
     if (!removed) return;
     try {
       await restorePicture(removed);
+      if (analyticsEnabled) measure('gallery_restore');
       setRemoved(undefined); setActionError(undefined);
     } catch { setActionError('Could not restore this picture.'); }
   };
@@ -136,6 +144,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   // Paper, mask and overlay keep their shared template ratio; the drawing covers that frame.
   const sheetRatio = frontPaper.ratio;
   const browseSaved = (direction: 'next' | 'previous') => {
+    if (analyticsEnabled) measure('gallery_browse');
     setPageTurn(direction);
     setSampleIndex(index => (index + (direction === 'next' ? 1 : saved.length - 1)) % saved.length);
   };

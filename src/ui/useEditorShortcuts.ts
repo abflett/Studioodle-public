@@ -1,5 +1,6 @@
 import { useLatest } from './useLatest';
 import { useEffect } from 'react';
+import { analyticsEnabled, measureShortcut } from '../platform/webAnalytics';
 
 export function useEditorShortcuts(actions: Record<string, () => void>) {
   const latest = useLatest(actions);
@@ -14,7 +15,10 @@ export function useEditorShortcuts(actions: Record<string, () => void>) {
       const action = latest.current[key];
       if (!action) return;
       event.preventDefault();
-      if (!event.repeat || key === 'mod+z' || key === 'backspace' || ['+', '=', '-'].includes(key)) action();
+      if (!event.repeat || key === 'mod+z' || key === 'backspace' || ['+', '=', '-'].includes(key)) {
+        if (analyticsEnabled) measureShortcut(key);
+        action();
+      }
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);

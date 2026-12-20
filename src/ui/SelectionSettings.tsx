@@ -1,6 +1,6 @@
 import { DialogHeader } from './DialogHeader';
 import { AnalyticsChoice } from './AnalyticsChoice';
-import { analyticsEnabled } from '../platform/webAnalytics';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { platformCapabilities } from '../platform/capabilities';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Monitor, Sun, Moon, Keyboard, SlidersHorizontal, ChevronRight } from 'lucide-react';
@@ -36,6 +36,9 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
   const advanced = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState<'advanced' | 'shortcuts' | null>(null);
+  useEffect(() => {
+    if (analyticsEnabled && open && section) measure(`view_${section}`);
+  }, [open, section]);
   const mouse = useAppMouseStatus();
   useEffect(() => {
     const entries = [[dialog.current, open && section === null], [advanced.current, open && section === 'advanced'], [guide.current, open && section === 'shortcuts']] as const;

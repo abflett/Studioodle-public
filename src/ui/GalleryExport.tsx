@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, ListChecks } from 'lucide-react';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { pictureRepository } from '../app/pictures';
 import { pictureRevision } from '../editor/pictureSummary';
 import type { PictureSummary } from '../editor/pictureSummary';
@@ -59,7 +60,9 @@ export function GalleryExport({ pictures, onBusy, onRemoved }: {
     setPart({ blob: result.blob!, records: result.records });
     setDownloaded(false);
   };
+  useEffect(() => { if (analyticsEnabled) measure('view_bulk_export'); }, []);
   const generate = async () => {
+    if (analyticsEnabled && !batch) measure('gallery_zip_start');
     const job = batch ?? { pictures: selected, dpi, offset: 0, part: 1, name: `Studioodle pictures ${new Date().toISOString().slice(0, 10)}` };
     const cancel = new AbortController();
     controller.current = cancel;

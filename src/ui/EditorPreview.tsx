@@ -7,6 +7,7 @@ import { useEditorSaving } from './useEditorSaving';
 import { usePrecisionFill } from './usePrecisionFill';
 import { useCanvasGestures } from './useCanvasGestures';
 import { useEditorShortcuts } from './useEditorShortcuts';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { useMouseShortcuts } from './useMouseShortcuts';
 import type { AppSettings } from './settings';
 import { StickerSelectionToolbar } from './StickerSelectionToolbar';
@@ -82,6 +83,9 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
   const { saveStatus, dismissSaveStatus, save, goHome } = useEditorSaving(bridge, onBack);
   const [brushOptions, setBrushOptions] = useState(defaultBrush);
   const [picker, setPicker] = useState<Picker | null>(null);
+  useEffect(() => {
+    if (analyticsEnabled) measure(`view_${picker ?? 'editor'}`);
+  }, [picker]);
   const [loadingSticker, setLoadingSticker] = useState(false);
   const [stickerError, setStickerError] = useState(false);
   const stickerRequest = useRef(0);
@@ -107,7 +111,10 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
       await prepareStickers([kind]);
       if(request!==stickerRequest.current)return;
       const point=placementPoint.current();
-      if(point)bridge.send({type:'add-sticker',sticker:kind,outlineColor,point});
+      if (point) {
+        bridge.send({type:'add-sticker',sticker:kind,outlineColor,point});
+        if (analyticsEnabled) measure('sticker_add');
+      }
       closePicker();
     } catch { if(request===stickerRequest.current)setStickerError(true); }
     finally { if(request===stickerRequest.current){stickerPending.current=false;setLoadingSticker(false);} }
@@ -189,8 +196,16 @@ export default function EditorPreview({ setup, onBack, settings }: { setup: Edit
     s: openStickers, c: openColors, z: () => zoomTo(closer ?? 1), '+': () => zoomTo(closer), '=': () => zoomTo(closer), '-': () => zoomTo(farther), '0': resetZoom,
     ...(viewOpen ? { escape: closeView } : {}),
     'mod+z': () => bridge.send({ type: 'undo' }), backspace: () => bridge.send({ type: 'undo' }), 'mod+s': save,
-    'mod+d': () => { if (selected && !focused) bridge.send({ type: 'duplicate-selection' }); },
-    delete: () => { if (selected && !focused) bridge.send({ type: 'delete-selection' }); },
+    'mod+d': () => {
+      if (!selected || focused) return;
+      bridge.send({ type: 'duplicate-selection' });
+      if (analyticsEnabled) measure('duplicate_shortcut');
+    },
+    delete: () => {
+      if (!selected || focused) return;
+      bridge.send({ type: 'delete-selection' });
+      if (analyticsEnabled) measure('delete_shortcut');
+    },
     f: () => { if (focused) finishSelection(); else focusSelection(); }, enter: () => { if (focused || (selected && tool === 'select')) finishSelection(); },
   });
   // Trusted touch is owned by the native gesture adapter; its synthetic events

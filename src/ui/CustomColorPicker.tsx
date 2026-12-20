@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import type { PointerEvent } from 'react';
 import { Check } from 'lucide-react';
 import { DialogHeader } from './DialogHeader';
@@ -18,6 +19,7 @@ function hsv(color: number): Hsv {
 }
 const hex=(color:number)=>'#'+color.toString(16).padStart(6,'0').toUpperCase();
 export function CustomColorPicker({ color, onApply, onClose }: { color: number | null; onApply: (color:number)=>void; onClose: ()=>void }) {
+  useEffect(() => { if (analyticsEnabled) measure('view_custom_color'); }, []);
   const dialog=useRef<HTMLDialogElement>(null), heading=useRef<HTMLHeadingElement>(null);
   const [value,setValue]=useState<Hsv>(()=>hsv(color??0xa78fc7));
   const current=rgb(value), [draft,setDraft]=useState(hex(current)), valid=/^#[0-9a-f]{6}$/i.test(draft);
