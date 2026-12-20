@@ -49,20 +49,23 @@ export const cursorDensities = [1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 /** Rasterize filters at a fixed high resolution before reducing to device pixels. */
 export function rasterizeCursor(source: HTMLImageElement, asset: CursorGraphic, density: number) {
   const supersampled = document.createElement('canvas');
-  supersampled.width = asset.width * 12;
-  supersampled.height = asset.height * 12;
+  supersampled.width = Math.round(asset.width * density) * 4;
+  supersampled.height = Math.round(asset.height * density) * 4;
   const high = supersampled.getContext('2d');
   if (!high) throw new Error('Canvas unavailable');
   high.drawImage(source, 0, 0, supersampled.width, supersampled.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(asset.width * density);
-  canvas.height = Math.round(asset.height * density);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas unavailable');
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(supersampled, 0, 0, canvas.width, canvas.height);
-  return canvas;
+  // Halve twice so bilinear filtering samples every pixel of the 4x image.
+  let current = supersampled;
+  for (let pass = 0; pass < 2; pass++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = current.width / 2;
+    canvas.height = current.height / 2;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas unavailable');
+    context.drawImage(current, 0, 0, canvas.width, canvas.height);
+    current = canvas;
+  }
+  return current;
 }
 const rendered = new WeakMap<CursorGraphic, Map<string, Promise<string>>>();
 function smoothCursor(asset: CursorGraphic, color: number): Promise<string> {

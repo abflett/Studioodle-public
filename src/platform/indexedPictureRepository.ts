@@ -1,4 +1,4 @@
-import { createAppDatabase } from './appDatabase';
+import { abortTransaction, createAppDatabase } from './appDatabase';
 import type { SavedPicture } from '../editor/savedPicture';
 import { isSavedPicture, isPictureSummary } from '../editor/pictureValidation';
 import { formatPictureTitle } from '../editor/pictureTitles';
@@ -18,10 +18,15 @@ export function createIndexedPictureRepository(name = 'studioodle-library-v9') {
       await transact(['pictures', 'summaries', 'thumbnails'], 'readwrite', tx => {
         const previous = tx.objectStore('summaries').get(picture.id);
         previous.onsuccess = () => {
-          const record = { ...picture, createdAt: previous.result?.createdAt ?? previous.result?.updatedAt ?? picture.createdAt ?? picture.updatedAt };
-          if (previous.result?.updatedAt !== picture.updatedAt) tx.objectStore('thumbnails').delete(thumbnailKeys(picture.id));
-          tx.objectStore('summaries').put(pictureSummary(record));
-          tx.objectStore('pictures').put(record);
+          try {
+            const record = { ...picture, createdAt: previous.result?.createdAt ?? previous.result?.updatedAt ?? picture.createdAt ?? picture.updatedAt };
+            if (previous.result?.updatedAt !== picture.updatedAt) tx.objectStore('thumbnails').delete(thumbnailKeys(picture.id));
+            tx.objectStore('summaries').put(pictureSummary(record));
+            tx.objectStore('pictures').put(record);
+          } catch {
+            // Synchronous write errors here occur after transaction setup.
+            abortTransaction(tx);
+          }
         };
         return previous;
       });

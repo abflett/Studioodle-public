@@ -23,7 +23,10 @@ export function usePictureLibrary(initialPictureId?: string) {
     void pictureRepository.list().then(
       recent => { if (active) setLibrary(previous => {
         const pictures = creationOrder(recent);
-        const unchanged = pictures.length === previous.pictures.length && pictures.every((picture, index) => picture.id === previous.pictures[index]?.id && pictureRevision(picture) === pictureRevision(previous.pictures[index]!));
+        const unchanged = pictures.length === previous.pictures.length && pictures.every((picture, index) => {
+          const prior = previous.pictures[index];
+          return prior?.id === picture.id && prior.updatedAt === picture.updatedAt && pictureRevision(prior) === pictureRevision(picture);
+        });
         if (unchanged && !previous.loading && !previous.error) return previous;
         const selected = previous.pictures[previous.index]?.id ?? initialPictureId;
         const index = pictures.findIndex(picture => picture.id === selected);
