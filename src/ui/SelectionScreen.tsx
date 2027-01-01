@@ -23,20 +23,42 @@ import { usePictureLibrary } from './usePictureLibrary';
 import type { SavedPicture } from '../editor/savedPicture';
 import { printPicture } from '../app/pictureOutput';
 import { GalleryPreview } from './GalleryPreview';
-import { useGallerySwipe } from './useGallerySwipe';
+import { DialogHeader } from './DialogHeader';
+import { closeOnBackdrop } from './dialog';
 import { mergeColoringPages } from '../editor/coloringBook';
 import type { ColoringBookPage } from '../editor/coloringBook';
 import { useEffect, useMemo, useState, useRef, useCallback, useLayoutEffect } from 'react';
-import { ArrowLeft, ArrowRight, X, Undo2, Settings, LogOut, Fullscreen, Minimize, LoaderCircle, ImageOff, RotateCw } from 'lucide-react';
-import { pictureChoices, savedStackImage, portfolioPaper } from '../app/startup';
+import { Images, Library, Sticker, Share2, X, Undo2, Settings, LogOut, Fullscreen, Minimize, LoaderCircle, ImageOff, RotateCw } from 'lucide-react';
+import { pictureChoices, studioImage, savedStackImage, portfolioPaper } from '../app/startup';
 import type { EditorSetup } from '../editor/setup';
 import type { ThemePreference } from './theme';
 
-function Arrow({ direction }: { direction: 'left' | 'right' }) {
-  return direction === 'left' ? <ArrowLeft aria-hidden="true" /> : <ArrowRight aria-hidden="true" />;
+function StudioPreview({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog ref={ref} className="setup-dialog studio-preview" aria-labelledby="studio-title"
+    onCancel={onClose} onClick={event => closeOnBackdrop(event, onClose)}>
+    <div className="wizard">
+      <DialogHeader id="studio-title" title="My Studioodle" closeLabel="Close My Studioodle" onClose={onClose} />
+      <div className="studio-preview-body">
+        <img src={studioImage.artwork} alt="" />
+        <p>Preview only. These tools are coming later.</p>
+        <ul>
+          <li><Images />My pictures</li>
+          <li><Library />Collections</li>
+          <li><Sticker />Sticker Maker</li>
+          <li><Share2 />Print &amp; share</li>
+        </ul>
+      </div>
+    </div>
+  </dialog>;
 }
 
-type WizardStep = 'shape' | 'paper' | 'scene';
+type WizardStep = 'studio' | 'shape' | 'paper' | 'scene';
 
 export function SelectionScreen({ initialPictureId, opening = false, openingError = false, onOpen, onExit, theme, onThemeChange, settings, onSettingsChange }: {
   initialPictureId?: string;
@@ -66,9 +88,9 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   const [viewing, setViewing] = useState(false);
   const [step, setStep] = useState<WizardStep | null>(null);
   const screen = exportingPicture ? 'export' : settingsOpen ? 'settings' : viewing ? 'gallery'
-    : step === 'scene' ? 'coloring_book' : step ? 'blank_setup' : 'home';
+    : step === 'studio' ? undefined : step === 'scene' ? 'coloring_book' : step ? 'blank_setup' : 'home';
   useEffect(() => {
-    if (analyticsEnabled && !opening) measure(`view_${screen}`);
+    if (analyticsEnabled && !opening && screen) measure(`view_${screen}`);
   }, [screen, opening]);
   useEffect(() => {
     setWebHomeReady(!opening && !settingsOpen && !viewing && !step);
@@ -78,7 +100,6 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   const displaySize = useDisplayPage();
   const [manualOrientation, setOrientation] = useState<PaperOrientation>();
   const orientation = manualOrientation ?? (displaySize.width >= displaySize.height ? 'landscape' : 'portrait');
-  const [pageTurn, setPageTurn] = useState<'next' | 'previous'>();
   const [background, setBackground] = useState('#ffffff');
   const { library, saved, sampleIndex, setSampleIndex, loadCurrent, previewMetadata, previewFailed, retryAttempt, currentError, retry, removePicture, forgetPictures, restorePicture } = usePictureLibrary(initialPictureId);
   const [customPages, setCustomPages] = useState<ColoringBookPage[]>([]);
@@ -124,7 +145,7 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
       }
       await removePicture(picture);
       if (analyticsEnabled) measure('gallery_delete');
-      setViewing(false); setRemoved(picture); setToastPaused(false); setActionError(undefined);
+      returnToLatest(picture.id); setRemoved(picture); setToastPaused(false); setActionError(undefined);
     } catch { setActionError('Could not delete this picture.'); }
   };
   const undoRemove = async () => {
@@ -137,6 +158,13 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   };
   const [initialSceneId, setInitialSceneId] = useState<string>();
 
+
+  const returnToLatest = (removedId?: string) => {
+    const remaining = removedId ? saved.filter(item => item.id !== removedId) : saved;
+    setSampleIndex(remaining.reduce((best, item, index) =>
+      item.updatedAt > remaining[best]!.updatedAt ? index : best, 0));
+    setViewing(false);
+  };
   const currentSummary = saved[sampleIndex];
   const previewSize = paperSize(currentSummary?.format ?? 'landscape', currentSummary?.size);
   const previewRatio = previewSize.width / previewSize.height;
@@ -145,10 +173,8 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
   const sheetRatio = frontPaper.ratio;
   const browseSaved = (direction: 'next' | 'previous') => {
     if (analyticsEnabled) measure('gallery_browse');
-    setPageTurn(direction);
     setSampleIndex(index => (index + (direction === 'next' ? 1 : saved.length - 1)) % saved.length);
   };
-  const gallerySwipe = useGallerySwipe(browseSaved, saved.length > 1 && !opening);
   const addedLayouts = useMemo(() => new Set(customPages.map(coloringPageLayoutFingerprint)), [customPages]);
   const pageAdded = !!currentSummary?.pageLayout && addedLayouts.has(currentSummary.pageLayout);
   const selectedKey = currentSummary ? `${currentSummary.id}:${currentSummary.updatedAt}` : undefined;
@@ -199,50 +225,46 @@ export function SelectionScreen({ initialPictureId, opening = false, openingErro
               </span>
             </button>
           ))}
-        </div>
-        <section className="previous-section" aria-label="Previous pictures">
-
-          <div className="picture-carousel" data-paper-shape={frontPaper.shape}>
-            <button className="icon-button" aria-label="Previous saved picture" disabled={saved.length < 2} onClick={() => browseSaved('previous')}><Arrow direction="left" /></button>
-            <div className="saved-picture-card" role="group" aria-labelledby="your-pictures-label">
-              <button className="choice-card previous-picture" {...gallerySwipe} aria-label={currentSummary ? `View saved picture: ${currentSummary.title}` : 'View a saved picture (no saved pictures yet)'} title={currentSummary ? `View ${currentSummary.title}` : 'Your pictures'} disabled={!currentSummary} aria-haspopup="dialog" onClick={() => { setActionError(undefined); setNotice(undefined); setViewing(true); }}>
-                <span className="choice-art portfolio-stage">
-                  <span className="portfolio-stack" aria-hidden="true">
-                    <img className="portfolio-stack-art" src={savedStackImage.artwork} srcSet={savedStackImage.srcSet} sizes={savedStackImage.sizes} alt="" draggable={false} decoding="async" />
-                    <span className="portfolio-stack-brand"><Brand decorative /></span>
-                    <span className="portfolio-stack-status" data-state={pictureOpening ? 'opening' : currentSummary ? 'preview' : library.loading ? 'loading' : library.error ? 'error' : 'empty'}>
-                      <LoaderCircle className="preview-spinner portfolio-status-spinner" />
-                      <ImageOff className="portfolio-status-error" />
-                      {library.error && <span className="portfolio-stack-error">Storage unavailable</span>}
-                    </span>
+          <div className="saved-picture-card" data-paper-shape={frontPaper.shape} role="group" aria-labelledby="your-pictures-label">
+            <button className="choice-card previous-picture" aria-label={currentSummary ? `View saved picture: ${currentSummary.title}` : 'View a saved picture (no saved pictures yet)'} title={currentSummary ? `View ${currentSummary.title}` : 'Your pictures'} disabled={!currentSummary} aria-haspopup="dialog" onClick={() => { setActionError(undefined); setNotice(undefined); setViewing(true); }}>
+              <span className="choice-art portfolio-stage">
+                <span className="portfolio-stack" aria-hidden="true">
+                  <img className="portfolio-stack-art" src={savedStackImage.artwork} srcSet={savedStackImage.srcSet} sizes={savedStackImage.sizes} alt="" draggable={false} decoding="async" />
+                  <span className="portfolio-stack-brand"><Brand decorative /></span>
+                  <span className="portfolio-stack-status" data-state={pictureOpening ? 'opening' : currentSummary ? 'preview' : library.loading ? 'loading' : library.error ? 'error' : 'empty'}>
+                    <LoaderCircle className="preview-spinner portfolio-status-spinner" />
+                    <ImageOff className="portfolio-status-error" />
+                    {library.error && <span className="portfolio-stack-error">Storage unavailable</span>}
                   </span>
-                  {currentSummary ? <span className="portfolio-pile" data-paper-shape={frontPaper.shape} style={{ rotate: paperRotation(currentSummary?.id ?? 'empty'), width: `min(90%, calc(var(--object-height) * var(--sheet-fill, .88) * ${sheetRatio}))`, aspectRatio: `${sheetRatio}` }}>
-                    <span className={`portfolio-page${pageTurn ? ` turn-${pageTurn}` : ''}`} key={currentSummary ? `${currentSummary.id}:${currentSummary.updatedAt}` : 'empty'}>
-                      <span className="portfolio-paper-backing" aria-hidden="true" style={{ maskImage: `url("${frontPaper.backingMask}")`, backgroundColor: '#302b23' }} />
-                      <span className="portfolio-artwork" style={frontPaper.artworkStyle}>
-                        {!viewing && <GalleryPreview key={`${currentSummary.id}:${currentSummary.updatedAt}:${retryAttempt}`} picture={currentSummary} onMetadata={previewMetadata} onUnavailable={previewFailed} />}
-                      </span>
-                      <img className="portfolio-paper-overlay" src={frontPaper.artwork} alt="" aria-hidden="true" draggable={false} />
-                    </span>
-                  </span> : null}
                 </span>
-              </button>
-              {(library.error || currentError) && <button className="icon-button gallery-retry" aria-label="Retry loading saved pictures" title="Retry loading" onClick={retry}><RotateCw aria-hidden="true" /></button>}
-              <h2 className="sr-only" id="your-pictures-label">Your pictures</h2>
-            </div>
-            <button className="icon-button" aria-label="Next saved picture" disabled={saved.length < 2} onClick={() => browseSaved('next')}><Arrow direction="right" /></button>
+                {currentSummary ? <span className="portfolio-pile" data-paper-shape={frontPaper.shape} style={{ rotate: paperRotation(currentSummary.id), width: `min(90%, calc(var(--object-height) * var(--sheet-fill, .88) * ${sheetRatio}))`, aspectRatio: `${sheetRatio}` }}>
+                  <span className="portfolio-page" key={selectedKey}>
+                    <span className="portfolio-paper-backing" aria-hidden="true" style={{ maskImage: `url("${frontPaper.backingMask}")`, backgroundColor: '#302b23' }} />
+                    <span className="portfolio-artwork" style={frontPaper.artworkStyle}>
+                      {!viewing && <GalleryPreview key={`${currentSummary.id}:${currentSummary.updatedAt}:${retryAttempt}`} picture={currentSummary} onMetadata={previewMetadata} onUnavailable={previewFailed} />}
+                    </span>
+                    <img className="portfolio-paper-overlay" src={frontPaper.artwork} alt="" aria-hidden="true" draggable={false} />
+                  </span>
+                </span> : null}
+              </span>
+            </button>
+            {(library.error || currentError) && <button className="icon-button gallery-retry" aria-label="Retry loading saved pictures" title="Retry loading" onClick={retry}><RotateCw aria-hidden="true" /></button>}
+            <h2 className="sr-only" id="your-pictures-label">Your pictures</h2>
           </div>
-
-
-          <p className="gallery-position" role="status">{saved.length ? <><span className="sr-only">Saved picture </span>{(sampleIndex + 1).toLocaleString()} / {saved.length.toLocaleString()}</> : <span className="sr-only">No saved pictures yet</span>}</p>
-        </section>
+          <button className="choice-card choice-studio" title="My Studioodle" aria-label="My Studioodle" aria-haspopup="dialog" onClick={() => setStep('studio')}>
+            <span className="choice-art">
+              <img className="choice-illustration" src={studioImage.artwork} srcSet={studioImage.srcSet} sizes={studioImage.sizes} alt="" draggable={false} decoding="async" />
+            </span>
+          </button>
+        </div>
       </section>
       <span className="sr-only" role="status">{pictureOpening ? 'Loading picture' : library.loading ? 'Loading saved pictures' : library.error ? 'Storage unavailable' : ''}</span>
 
+      {step === 'studio' && <StudioPreview onClose={() => setStep(null)} />}
       {(step === 'shape' || step === 'paper') && <BlankPageSetup displaySize={displaySize} step={step} onStep={setStep} paperPreset={paperPreset} orientation={orientation} background={background} onPreset={setPaperPreset} onOrientation={setOrientation} onBackground={setBackground} onClose={() => setStep(null)} onOpen={openPicture} />}
       {step === 'scene' && <ColoringPagePicker pages={scenes} initialPageId={initialSceneId} bundledIds={new Set(coloringPages.map(page => page.id))} onClose={() => setStep(null)} onOpen={openPicture} onAdded={() => { void refreshBooks(); }} onDelete={page => { setDeletingPage(true); setPendingDelete(page); }} />}
       {viewing && currentSummary && <PictureViewer summary={currentSummary} index={sampleIndex} count={saved.length} onNavigate={direction => { setActionError(undefined); setNotice(undefined); browseSaved(direction); }} onJump={index => { setActionError(undefined); setNotice(undefined); setSampleIndex(index); }} onMetadata={previewMetadata} loadPicture={loadCurrent} opening={opening} actionBusy={actionBusy} pageAdded={pageAdded} pagesLoading={bookState.loading}
-        message={actionError ?? (openingError ? 'Could not open the editor. Please retry Edit.' : notice)} onClose={() => setViewing(false)} onEdit={onOpen}
+        message={actionError ?? (openingError ? 'Could not open the editor. Please retry Edit.' : notice)} onClose={() => returnToLatest()} onEdit={onOpen}
         onDelete={picture => { setDeletingPage(false); setPendingDelete(picture); }} onExport={setExportingPicture}
         onPrint={picture => printPicture(picture, () => setActionError('Could not open printing. Allow the print window and try again.'))}
         onAddPage={picture => { void addColoringPage(picture); }} />}

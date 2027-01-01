@@ -13,6 +13,7 @@ import portraitMask from '@studioodle-assets/selection/sheet-portrait-mask.svg';
 import portraitSilhouette from '@studioodle-assets/selection/sheet-portrait-silhouette.svg';
 
 export const pictureChoices = [{ id: 'blank', ...selectionImage('easel') }, { id: 'coloring', ...selectionImage('coloring-book') }] as const;
+export const studioImage = selectionImage('satchel');
 export const savedStackImage = selectionImage('paper-stack');
 // Each silhouette, face mask and overlay comes from the same traced paper outline.
 export const portfolioPapers = [
@@ -24,7 +25,7 @@ export const portfolioPapers = [
 export function portfolioPaper(ratio: number) {
   return portfolioPapers.reduce((best, paper) => Math.abs(Math.log(ratio / paper.ratio)) < Math.abs(Math.log(ratio / best.ratio)) ? paper : best);
 }
-const illustrationSources = [...pictureChoices, savedStackImage, ...portfolioPapers.flatMap(paper => [paper.artwork, paper.artworkMask, paper.backingMask]).map(artwork => ({ artwork, srcSet: '', sizes: '' }))];
+const illustrationSources = [...pictureChoices, studioImage, savedStackImage, ...portfolioPapers.flatMap(paper => [paper.artwork, paper.artworkMask, paper.backingMask]).map(artwork => ({ artwork, srcSet: '', sizes: '' }))];
 export const startupTaskCount = 1 + illustrationSources.length;
 export type EditorModule = typeof import('../ui/EditorPreview');
 
