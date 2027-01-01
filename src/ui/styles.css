@@ -587,6 +587,18 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .portfolio-artwork { position: absolute; display: grid; place-items: center; mask-size: 100% 100%; mask-repeat: no-repeat; }
 .portfolio-page .portfolio-paper-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; object-position: center; mask-size: 100% 100%; mask-repeat: no-repeat; pointer-events: none; }
 .portfolio-page .saved-preview { max-width: 100%; max-height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+/* Keep the paper finish inside the traced face, below the corner indicator. */
+.portfolio-artwork .saved-preview:has(> img)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    url('./paper-grain.svg'),
+    radial-gradient(ellipse at 47% 44%, transparent 28%, #d9953810 65%, #aa632e42 100%);
+  box-shadow: inset 0 0 12px #97552338;
+  mix-blend-mode: multiply;
+}
 .saved-preview { position: relative; }
 /* Temporary gallery diagnostic: red generated, green stored, blue memory, amber unpersisted. */
 .thumbnail-source { position: absolute; top: 10%; right: 10%; width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: #16834b; box-shadow: 0 1px 4px #0009; pointer-events: auto; }
