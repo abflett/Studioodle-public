@@ -1,9 +1,10 @@
 import { DialogHeader } from './DialogHeader';
+import { pageVersion } from '../platform/webUpdates';
 import { AnalyticsChoice } from './AnalyticsChoice';
 import { analyticsEnabled, measure } from '../platform/webAnalytics';
 import { platformCapabilities } from '../platform/capabilities';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Monitor, Sun, Moon, Keyboard, SlidersHorizontal, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Monitor, Sun, Moon, Mail, Keyboard, SlidersHorizontal, ChevronRight } from 'lucide-react';
 import { closeOnBackdrop } from './dialog';
 import { startAppMouse, stopAppMouse, useAppMouseStatus } from './appMouse';
 import { isDesktop } from '../platform/desktop';
@@ -17,6 +18,7 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
   settings: AppSettings; onSettingsChange: (settings: AppSettings) => void;
 }) {
   const [guidePage, setGuidePage] = useState(0);
+  const feedbackEmail = document.querySelector<HTMLMetaElement>('meta[name="studioodle-feedback"]')?.content;
   const mouseShortcuts = useMouseShortcuts();
   const shortcuts = [
     ...(mouseShortcuts ? [
@@ -56,7 +58,9 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
   return <>
     <dialog className="setup-dialog settings-dialog main-settings-dialog" ref={dialog} aria-labelledby="settings-title" onCancel={close} onClick={e => closeOnBackdrop(e, close)}>
       <div className="wizard">
-        <DialogHeader id="settings-title" title="Settings" onClose={close} closeLabel="Close settings" />
+        <DialogHeader id="settings-title" title="Settings" onClose={close} closeLabel="Close settings">
+          <small className="settings-version">Studioodle {pageVersion}</small>
+        </DialogHeader>
         <div className="settings-options compact-settings">
           <section className="settings-well theme-setting" aria-labelledby="theme-setting-title">
             <h3 id="theme-setting-title">Color theme</h3>
@@ -83,6 +87,12 @@ export function SelectionSettings({ open, onClose, theme, onThemeChange, setting
             <button className="shortcut-guide-button" aria-haspopup="dialog" onClick={() => setSection('advanced')}><SlidersHorizontal aria-hidden="true" /><span>Advanced Settings</span><ChevronRight aria-hidden="true" /></button>
             <button className="shortcut-guide-button" aria-haspopup="dialog" onClick={() => { setGuidePage(0); setSection('shortcuts'); }}><Keyboard aria-hidden="true" /><span>Shortcuts &amp; gestures</span><ChevronRight aria-hidden="true" /></button>
           </nav>
+          {feedbackEmail && <footer className="settings-feedback">
+            <a href={`mailto:${feedbackEmail}?subject=${encodeURIComponent(`Studioodle ${pageVersion} feedback`)}`} title="Open your email app">
+              <Mail aria-hidden="true" />Give feedback
+            </a>
+            <span>{feedbackEmail}</span>
+          </footer>}
         </div>
       </div>
     </dialog>

@@ -9,7 +9,7 @@ type UpdateState = {
   total: number;
   updateReady: boolean;
 };
-const pageVersion = typeof document === 'undefined' ? packageVersion : document.querySelector<HTMLMetaElement>('meta[name="studioodle-version"]')?.content ?? packageVersion;
+export const pageVersion = typeof document === 'undefined' ? packageVersion : document.querySelector<HTMLMetaElement>('meta[name="studioodle-version"]')?.content ?? packageVersion;
 let state: UpdateState = { phase: import.meta.env.DEV ? 'preview' : 'checking', message: import.meta.env.DEV ? 'Offline play and automatic updates are available on the published site.' : 'Checking for updates...', completed: 0, total: 0, updateReady: false };
 const listeners = new Set<() => void>();
 let started = false, homeReady = false, applying = false, reloadRequested = false;

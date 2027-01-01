@@ -415,6 +415,23 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
 .settings-well { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: var(--ribbon-well); min-width: 0; }
 .settings-well h3 { margin: 0; font-size: 16px; font-weight: 750; }
 .compact-settings { gap: 12px; }
+.settings-dialog.main-settings-dialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
+.main-settings-dialog .dialog-heading, .settings-feedback {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+}
+.settings-version, .settings-feedback span { font-size: 13px; color: var(--muted); }
+.main-settings-dialog .dialog-heading { justify-content: flex-start; gap: 14px; }
+.settings-feedback span { -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+.settings-feedback a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  border-radius: 14px; padding: 8px 12px; background: var(--ribbon-well);
+  font-weight: 750; color: var(--text); text-decoration: none;
+}
+.settings-feedback a:is(:hover, :focus-visible, .app-mouse-hover) { text-decoration: underline; }
+.settings-feedback a svg { width: 20px; height: 20px; color: var(--action); }
+@media (max-width: 380px) {
+  .settings-feedback { flex-direction: column; }
+}
 .compact-settings .settings-theme-options { gap: 6px; }
 .compact-settings .settings-theme-options .format-button { min-height: 44px; flex-direction: row; padding: 8px; gap: 8px; font-size: 14px; border-radius: 12px; }
 .compact-settings .settings-theme-options svg { width: 22px; height: 22px; }
@@ -436,7 +453,9 @@ input[type='checkbox'], input[type='radio'], input[type='button'], input[type='s
   .settings-dialog.main-settings-dialog { width: min(760px, calc(100vw - 24px)); }
   .main-settings-dialog .compact-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 10px; }
   .main-settings-dialog .mouse-setting { grid-column: 2; grid-row: 1 / 3; }
-  .main-settings-dialog .settings-navigation { grid-column: 1; grid-row: 2; gap: 8px; }
+  .main-settings-dialog .settings-feedback { grid-column: 2; grid-row: 3; justify-content: center; }
+  .main-settings-dialog .settings-navigation { grid-column: 1; grid-row: 2 / 4; gap: 8px; }
+  .main-settings-dialog .settings-navigation .shortcut-guide-button { font-size: 14px; gap: 6px; }
   .main-settings-dialog .wizard { padding: 12px; gap: 8px; }
 }
 @media (max-height: 600px) {
