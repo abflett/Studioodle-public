@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { IllustrationFilter } from './IllustrationFilter';
 import { ImageOff, LoaderCircle } from 'lucide-react';
 import { pictureThumbnails } from '../app/pictureThumbnails';
 import type { ThumbnailEntry } from '../app/pictureThumbnails';
@@ -28,6 +29,7 @@ export function GalleryPreview({ picture, onMetadata, onUnavailable }: { picture
   const latestPicture = useLatest(picture);
   const key = `${picture.id}:${picture.updatedAt}`, warm = pictureThumbnails.peek(picture, tier);
   const entry = result?.key === key ? result.entry : warm && { ...warm, source: 'memory' as const };
+  const filterId = useId();
   const url = entry?.url;
   const status = entry && (!entry.persisted ? 'not-stored' : entry.source);
   const statusLabel = status === 'not-stored' ? 'Thumbnail generated but not stored; it may rebuild after leaving the gallery.'
@@ -48,7 +50,8 @@ export function GalleryPreview({ picture, onMetadata, onUnavailable }: { picture
     return () => controller.abort();
   }, [latestPicture, onMetadata, onUnavailable, key, attempt, tier]);
   return <span className="saved-preview preview-frame" data-fit="cover" data-thumbnail-tier={entry?.thumbnail.tier} aria-busy={!url && !failed} style={{ aspectRatio: `${size.width} / ${size.height}`, width: '100%', height: '100%' }}>
-    {url && <img src={url} alt="" draggable={false} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={() => {
+    {url && <IllustrationFilter id={filterId} />}
+    {url && <img style={{ filter: `url(#${filterId})`, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} src={url} alt="" draggable={false} decoding="async" onError={() => {
       pictureThumbnails.invalidate(picture.id, picture.updatedAt);
       setResult({ key, failed: true });
       if (attempt < 1) void createPictureThumbnailRepository().delete(picture.id, picture.updatedAt, entry?.thumbnail.tier).catch(() => {}).finally(() => setAttempt(value => value + 1));
